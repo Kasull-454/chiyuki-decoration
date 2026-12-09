@@ -1,5 +1,5 @@
 cmake_minimum_required (VERSION 3.16.0)
-project (material-decoration)
+project (mygoterial-decoration)
 
 option(BUILD_TESTING "Build tests" OFF)
 

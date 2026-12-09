@@ -112,18 +112,18 @@ kconfig_add_kcfg_files(decoration_SRCS
     InternalSettings.kcfgc
 )
 
-add_library (materialdecoration MODULE
+add_library (mygoterialdecoration MODULE
     ${decoration_SRCS}
 )
 
-set_target_properties(materialdecoration PROPERTIES AUTOMOC ON)
+set_target_properties(mygoterialdecoration PROPERTIES AUTOMOC ON)
 if(HAVE_WAYLAND_KEYSTATE)
-    target_link_libraries(materialdecoration PRIVATE material_keystate)
+    target_link_libraries(mygoterialdecoration PRIVATE material_keystate)
 endif()
 
-target_include_directories(materialdecoration PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+target_include_directories(mygoterialdecoration PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
-target_link_libraries (materialdecoration
+target_link_libraries (mygoterialdecoration
     PUBLIC
         dbusmenuqt
         materialdecoration_core
@@ -154,6 +154,7 @@ target_link_libraries (materialdecoration
 set(core_SRCS
     ExceptionList.cc
     SettingsProvider.cc
+    TilingLayoutParser.cc
 )
 kconfig_add_kcfg_files(core_SRCS InternalSettings.kcfgc)
 add_library(materialdecoration_core STATIC ${core_SRCS})
@@ -170,7 +171,7 @@ target_link_libraries(materialdecoration_core PUBLIC
 set_property(TARGET materialdecoration_core PROPERTY POSITION_INDEPENDENT_CODE ON)
 
 include(KDEInstallDirs)
-install(TARGETS materialdecoration
+install(TARGETS mygoterialdecoration
         DESTINATION ${KDE_INSTALL_PLUGINDIR}/org.kde.kdecoration3)
         
 add_subdirectory(kcm)

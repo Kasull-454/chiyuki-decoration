@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "TilingPopup.h"
+#include "TilingLayoutParser.h"
 #include "DrawHelper.h"
 #include "TilingZoneButton.h"
 #include <QEnterEvent>
@@ -16,26 +17,49 @@ class TilingPopupTest : public QObject
 private slots:
     void layoutsCoverTheirPreview()
     {
-        const auto layouts = tilingLayouts();
+        const auto layouts = parseTilingLayouts(defaultTilingLayouts());
         QCOMPARE(layouts.size(), 4);
-        QVERIFY(layouts[2].isEmpty()); // Reserved for the monitor's custom layout.
+        QVERIFY(layouts[2].kwinCustom); // Reserved for the monitor's custom layout.
         for (const auto &layout : layouts) {
-            if (layout.isEmpty()) continue;
+            if (layout.kwinCustom) continue;
             qreal area = 0;
-            for (qsizetype i = 0; i < layout.size(); ++i) {
-                const auto &zone = layout[i];
-                QVERIFY(QRectF(0, 0, 1, 1).contains(zone.rect));
-                QVERIFY(!zone.label.isEmpty());
-                QVERIFY(zone.edges != Qt::Edges());
-                QVERIFY(!(zone.edges.testFlag(Qt::LeftEdge) && zone.edges.testFlag(Qt::RightEdge)));
-                QVERIFY(!(zone.edges.testFlag(Qt::TopEdge) && zone.edges.testFlag(Qt::BottomEdge)));
-                area += zone.rect.width() * zone.rect.height();
-                for (qsizetype j = i + 1; j < layout.size(); ++j) {
-                    QVERIFY(!zone.rect.intersects(layout[j].rect));
+            for (qsizetype i = 0; i < layout.zones.size(); ++i) {
+                const auto &zone = layout.zones[i];
+                QVERIFY(QRectF(0, 0, 1, 1).contains(zone));
+                const auto edges = quickTileEdges(zone);
+                QVERIFY(edges != Qt::Edges());
+                QVERIFY(!(edges.testFlag(Qt::LeftEdge) && edges.testFlag(Qt::RightEdge)));
+                QVERIFY(!(edges.testFlag(Qt::TopEdge) && edges.testFlag(Qt::BottomEdge)));
+                area += zone.width() * zone.height();
+                for (qsizetype j = i + 1; j < layout.zones.size(); ++j) {
+                    QVERIFY(!zone.intersects(layout.zones[j]));
                 }
             }
             QCOMPARE(area, 1.0);
         }
+    }
+
+    void parsesMouseTilerLayouts()
+    {
+        const auto layouts = parseTilingLayouts(QStringLiteral(
+            "SPECIAL_FILL\n"
+            "0,0,50,100+50,0,50,50+50,50,50,50\n"
+            "3x1;# comment\n"
+            "11,0,26,50+37,0,26,50 + 63,0,26,50\n"
+            "1x1+17,0,66,100\n"
+            "0,0,abc,100\n"
+            "SPECIAL_KWIN_CUSTOM"));
+        QCOMPARE(layouts.size(), 5);
+        QCOMPARE(layouts[0].zones.size(), 3);
+        QCOMPARE(quickTileEdges(layouts[0].zones[0]), Qt::LeftEdge);
+        QCOMPARE(quickTileEdges(layouts[0].zones[1]), Qt::TopEdge | Qt::RightEdge);
+        QCOMPARE(layouts[1].zones.size(), 3);
+        QCOMPARE(quickTileEdges(layouts[1].zones[1]), Qt::Edges());
+        QCOMPARE(layouts[2].zones.size(), 3);
+        QCOMPARE(layouts[2].zones[2], QRectF(0.63, 0, 0.26, 0.5));
+        QCOMPARE(layouts[3].zones.size(), 2);
+        QVERIFY(layouts[4].kwinCustom);
+        QCOMPARE(tilingLayoutsForEditing(QStringLiteral("2x1; 1x2;;2x2")), QStringLiteral("2x1\n1x2\n2x2"));
     }
 
     void selectsEveryZone()
@@ -44,18 +68,43 @@ private slots:
         QSignalSpy selected(&popup, &TilingPopup::zoneSelected);
         const auto buttons = popup.findChildren<QToolButton *>();
         qsizetype index = 0;
-        for (const auto &layout : tilingLayouts()) {
-            for (const auto &zone : layout) {
+        for (const auto &layout : parseTilingLayouts(defaultTilingLayouts())) {
+            for (const auto &zone : layout.zones) {
                 popup.popup(QPoint(10, 10));
                 QCoreApplication::processEvents();
                 QVERIFY(popup.isVisible());
                 QTest::mouseClick(buttons[index++], Qt::LeftButton);
                 QCOMPARE(selected.size(), 1);
-                QCOMPARE(qvariant_cast<Qt::Edges>(selected.takeFirst().at(0)), zone.edges);
+                QCOMPARE(qvariant_cast<Qt::Edges>(selected.takeFirst().at(0)), quickTileEdges(zone));
                 QVERIFY(!popup.isVisible());
             }
         }
         QCOMPARE(index, buttons.size());
+    }
+
+    void freeZonesAndConfiguredLayouts()
+    {
+        TilingPopup popup;
+        popup.setLayouts(QStringLiteral("0,0,33,100+33,0,34,100+67,0,33,100\n2x1"), 1);
+        // No SPECIAL_KWIN_CUSTOM: the KWin layout is simply not shown.
+        popup.setCustomLayout({{{0, 0, 1, 1}, QStringLiteral("ignored")}});
+        QSignalSpy rect(&popup, &TilingPopup::rectSelected);
+        QSignalSpy quick(&popup, &TilingPopup::zoneSelected);
+        popup.popup(QPoint(10, 10));
+        QCoreApplication::processEvents();
+        auto buttons = popup.findChildren<TilingZoneButton *>();
+        QCOMPARE(buttons.size(), 5);
+        QTest::mouseClick(buttons[1], Qt::LeftButton);
+        QCOMPARE(rect.size(), 1);
+        QCOMPARE(rect.takeFirst().at(0).toRectF(), QRectF(0.33, 0, 0.34, 1));
+        popup.popup(QPoint(10, 10));
+        QTest::mouseClick(buttons[4], Qt::LeftButton);
+        QCOMPARE(qvariant_cast<Qt::Edges>(quick.takeFirst().at(0)), Qt::RightEdge);
+        QVERIFY(rect.isEmpty());
+
+        // Invalid text falls back to the defaults.
+        popup.setLayouts(QStringLiteral("SPECIAL_FILL"), 2);
+        QCOMPARE(popup.findChildren<TilingZoneButton *>().size(), 8);
     }
 
     void customLayoutSelectionAndRefresh()

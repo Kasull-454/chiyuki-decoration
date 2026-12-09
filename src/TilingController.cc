@@ -7,6 +7,8 @@
 #include <QDBusConnection>
 #include <QDebug>
 #include <QJSEngine>
+#include <QMetaMethod>
+#include <QQmlEngine>
 #include <QSet>
 #include <cmath>
 #include <limits>
@@ -178,6 +180,74 @@ bool tileWindow(KDecoration3::Decoration *decoration, Qt::Edges edges)
     if (!canTileWindow(decoration) || (mask != 1 && mask != 2 && mask != 4 && mask != 8 && mask != 3 && mask != 5 && mask != 10 && mask != 12)) return false;
     const auto result = callScript(decoration, QStringLiteral("materialTiling"), {{"operation", "tile"}, {"edges", mask}});
     return result.isBool() && result.toBool();
+}
+
+static QObject *mouseTilerRoot()
+{
+    // KWin parents a declarative script's root item to its DeclarativeScript,
+    // itself a child of /Scripting. Recognize MouseTiler by its QML functions.
+    auto *scripting = QDBusConnection::sessionBus().objectRegisteredAt(QStringLiteral("/Scripting"));
+    if (!scripting) return nullptr;
+    for (auto *object : scripting->findChildren<QObject *>()) {
+        const auto *meta = object->metaObject();
+        bool margins = false, move = false;
+        for (int i = meta->methodOffset(); i < meta->methodCount(); ++i) {
+            const auto name = meta->method(i).name();
+            margins |= name == "addMargins";
+            move |= name == "moveAndResizeWindow";
+        }
+        if (margins && move && object->parent() && object->parent()->inherits("KWin::DeclarativeScript")) return object;
+    }
+    return nullptr;
+}
+
+bool mouseTilerAvailable()
+{
+    return mouseTilerRoot() != nullptr;
+}
+
+bool tileWindowRect(KDecoration3::Decoration *decoration, const QRectF &zone)
+{
+    if (!canTileWindow(decoration) || zone.isEmpty()) return false;
+    auto *root = mouseTilerRoot();
+    auto *engine = root ? qmlEngine(root) : nullptr;
+    auto *workspace = windowStateWorkspace();
+    auto *window = decoration->parent();
+    if (!engine || !workspace || !window) return false;
+
+    // Same steps as a MouseTiler popup drop on a plain zone: percentages of
+    // the screen's FullScreenArea, MouseTiler's own margins, then its
+    // moveAndResizeWindow(). Running inside MouseTiler's QML engine lets its
+    // functions see their own config and keep mt_originalSize for unsnapping.
+    static const QString code = QStringLiteral(R"JS(
+        (function (root, workspace, client, zone) {
+            if (client.maximizeMode) client.setMaximize(false, false);
+            if (client.tile && typeof client.tile.unmanage === "function") client.tile.unmanage(client);
+            const area = workspace.clientArea(4 /* FullScreenArea */, client);
+            const geometry = {
+                x: area.x + zone.x * area.width,
+                y: area.y + zone.y * area.height,
+                width: zone.width * area.width,
+                height: zone.height * area.height
+            };
+            if (!client.mt_originalSize) {
+                client.mt_originalSize = {x: client.x, y: client.y, width: client.width, height: client.height};
+            }
+            root.addMargins(geometry, true, true, true, true);
+            return root.moveAndResizeWindow(client, geometry) === true;
+        })
+    )JS");
+    const auto function = engine->evaluate(code);
+    for (auto *object : {root, workspace, window}) QJSEngine::setObjectOwnership(object, QJSEngine::CppOwnership);
+    const QVariantMap region{{"x", zone.x()}, {"y", zone.y()}, {"width", zone.width()}, {"height", zone.height()}};
+    // The decoration may be destroyed by the move; do not touch it afterwards.
+    const auto result = function.call({engine->newQObject(root), engine->newQObject(workspace),
+                                       engine->newQObject(window), engine->toScriptValue(region)});
+    if (result.isError()) {
+        qWarning() << "MouseTiler placement:" << result.toString();
+        return false;
+    }
+    return result.toBool();
 }
 
 bool tileCustomWindow(KDecoration3::Decoration *decoration, const QString &tileId)

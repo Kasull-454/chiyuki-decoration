@@ -42,6 +42,7 @@
 #endif
 
 #include "TextButton.h"
+#include "MyGoIcons.h"
 
 // KDecoration
 #include <KDecoration3/DecoratedWindow>
@@ -420,22 +421,30 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     painter->setOpacity(m_opacity);
 
     // Background
-    const QColor bgColor = backgroundColor();
-    painter->setRenderHints(QPainter::Antialiasing, m_isRightmost || m_isLeftmost);
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(bgColor);
-    const QRectF backgroundGeometry = geometry();
-    const bool roundTopLeft = m_isLeftmost && deco->leftBorderVisible();
-    const bool roundTopRight = m_isRightmost && deco->rightBorderVisible();
-    const bool roundedBackground = roundTopLeft || roundTopRight;
-    if (bgColor.alpha() > 0 && m_opacity > 0) {
-        if (roundedBackground) {
-            const bool hasFrameBackground = !deco->hasNoBorders() && !deco->window()->isShaded();
-            paintRoundedButtonBackground(painter, backgroundGeometry,
-                hasFrameBackground ? deco->m_framePath : QPainterPath(),
-                deco->m_titleBarPath, deco->borderColor(), deco->titleBarBackgroundColor(), bgColor, m_opacity);
-        } else {
-            painter->fillRect(backgroundGeometry, bgColor);
+    if (isMyGoStyled()) {
+        paintMyGoBackground(painter, myGoBackgroundColor());
+    } else if (qobject_cast<const AppMenuButton *>(this)) {
+        // Local menu entries: keep Material's colours, use the MyGo rounded shape.
+        paintMyGoBackground(painter, backgroundColor());
+    } else {
+        // Background
+        const QColor bgColor = backgroundColor();
+        painter->setRenderHints(QPainter::Antialiasing, m_isRightmost || m_isLeftmost);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(bgColor);
+        const QRectF backgroundGeometry = geometry();
+        const bool roundTopLeft = m_isLeftmost && deco->leftBorderVisible();
+        const bool roundTopRight = m_isRightmost && deco->rightBorderVisible();
+        const bool roundedBackground = roundTopLeft || roundTopRight;
+        if (bgColor.alpha() > 0 && m_opacity > 0) {
+            if (roundedBackground) {
+                const bool hasFrameBackground = !deco->hasNoBorders() && !deco->window()->isShaded();
+                paintRoundedButtonBackground(painter, backgroundGeometry,
+                    hasFrameBackground ? deco->m_framePath : QPainterPath(),
+                    deco->m_titleBarPath, deco->borderColor(), deco->titleBarBackgroundColor(), bgColor, m_opacity);
+            } else {
+                painter->fillRect(backgroundGeometry, bgColor);
+            }
         }
     }
 
@@ -451,98 +460,53 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
     } else if (type() == KDecoration3::DecorationButtonType::Menu) {
         AppIconButton::paintIcon(this, painter, contentRect, snapper);
     } else {
-        // All further rendering is performed inside a 18x18 square
+        // MyGo glyphs are drawn on the 16x16 grid of the spec's SVGs.
         const qreal width = contentRect.width();
         const qreal height = contentRect.height();
 
-        //Calculate scale for button icons
         qreal size;
         if (m_isGtkButton) {
             // See: https://github.com/Zren/material-decoration/issues/22
-            // kde-gtk-config has a kded5 module which renders the buttons to svgs for gtk.
-
-            // The svgs are 50x50, located at ~/.config/gtk-3.0/assets/
-            // They are usually scaled down to just 18x18 when drawn in gtk headerbars.
-            // The Gtk theme already has a fairly large amount of padding, as
-            // the Breeze theme doesn't currently follow fitt's law. So use different
-            // scale so that the icon is not a very tiny 8px.
-            size = qMin(width, height) * 1.15; // 115% for GTK
-            painter->setRenderHint(QPainter::Antialiasing, false); //do not antialias gtk buttons, gtk will aliases them
+            // kde-gtk-config renders the buttons to 50x50 svgs that GTK
+            // shows at ~18x18, with a lot of padding of its own.
+            size = qMin(width, height) * 1.15;
+            painter->setRenderHint(QPainter::Antialiasing, false);
         } else {
-            size = qMin(width, height) * 0.6; // 60% of the Kwin Deco
+            // MyGo spec: 16 px icon at M, scaled with the button size.
+            size = qMin(qMin(width, height), deco->controlIconSize());
         }
 
-        // For a sharper image, we use physical-pixel-aligned positioning and scaling
+        // For a sharper image, use physical-pixel-aligned positioning and scaling
         const qreal localToPhysicalScale = snapper.localToPhysicalScale();
         const qreal physicalIconSize = (localToPhysicalScale > 0.0) ? qRound(size * localToPhysicalScale) : qRound(size * snapper.dpr());
         const qreal iconLogicalSize = (localToPhysicalScale > 0.0) ? (physicalIconSize / localToPhysicalScale) : (physicalIconSize / snapper.dpr());
 
-        // Translate to a center aligned with physical pixel grid
-        const QPointF center = contentRect.center();
-        const QPointF centerSnapped = snapper.snap(center);
+        const QPointF centerSnapped = snapper.snap(contentRect.center());
         painter->translate(centerSnapped);
+        painter->scale(iconLogicalSize / MyGoIcons::GridSize, iconLogicalSize / MyGoIcons::GridSize);
+        painter->translate(-MyGoIcons::GridSize / 2, -MyGoIcons::GridSize / 2);
 
-                
-        // Scale by physical-aligned factor
-        painter->scale(iconLogicalSize / 18.0, iconLogicalSize / 18.0);
-        
-        // default pen width, not snapped
-        m_penScale = 1.5;
-        QPen pen(foregroundColor());
-        pen.setCapStyle(Qt::SquareCap);
-        pen.setJoinStyle(Qt::MiterJoin);
-        pen.setWidthF(PenWidth::Symbol * m_penScale);
+        // m_penScale is used by the few legacy icon painters still reachable.
+        m_penScale = MyGoIcons::StrokeWidth / PenWidth::Symbol;
+        QPen pen(m_isGtkButton ? foregroundColor() : myGoForegroundColor());
+        pen.setCapStyle(Qt::RoundCap);
+        pen.setJoinStyle(Qt::RoundJoin);
+        pen.setWidthF(MyGoIcons::StrokeWidth);
         painter->setPen(pen);
-        
-        PixelSnapper iconSnapper(painter, svgPixelRatio);
+        painter->setBrush(Qt::NoBrush);
 
-        // Icons
-        const QRectF iconRect(-9, -9, 18, 18);
-        switch (type()) {
-        // NOTE: Menu and ApplicationMenu are handled above
-        case KDecoration3::DecorationButtonType::OnAllDesktops:
-            OnAllDesktopsButton::paintIcon(this, painter, iconRect, iconSnapper);
-            break;
-
-        case KDecoration3::DecorationButtonType::ContextHelp:
-            ContextHelpButton::paintIcon(this, painter, iconRect, iconSnapper);
-            break;
-
-        case KDecoration3::DecorationButtonType::Shade:
-            ShadeButton::paintIcon(this, painter, iconRect, iconSnapper);
-            break;
-
-        case KDecoration3::DecorationButtonType::KeepAbove:
-            KeepAboveButton::paintIcon(this, painter, iconRect, iconSnapper);
-            break;
-
-        case KDecoration3::DecorationButtonType::KeepBelow:
-            KeepBelowButton::paintIcon(this, painter, iconRect, iconSnapper);
-            break;
-
-        case KDecoration3::DecorationButtonType::Close:
-            CloseButton::paintIcon(this, painter, iconRect, iconSnapper);
-            break;
-
-        case KDecoration3::DecorationButtonType::Maximize:
-            MaximizeButton::paintIcon(this, painter, iconRect, iconSnapper);
-            break;
-
-        case KDecoration3::DecorationButtonType::Minimize:
-            MinimizeButton::paintIcon(this, painter, iconRect, iconSnapper);
-            break;
-        case KDecoration3::DecorationButtonType::Spacer:  
-            break;            
-
-#if HAVE_EXCLUDE_FROM_CAPTURE
-        case KDecoration3::DecorationButtonType::ExcludeFromCapture:
-            ExcludeFromCaptureButton::paintIcon(this, painter, iconRect, iconSnapper);
-            break;
-#endif
-
-        default:
+        if (type() != KDecoration3::DecorationButtonType::Spacer
+            && !MyGoIcons::paint(type(), painter, isChecked())) {
+            // Legacy Material glyphs live on a centered 18x18 grid.
+            constexpr qreal legacyGrid = 18.0;
+            painter->translate(MyGoIcons::GridSize / 2, MyGoIcons::GridSize / 2);
+            painter->scale(MyGoIcons::GridSize / legacyGrid, MyGoIcons::GridSize / legacyGrid);
+            pen.setWidthF(MyGoIcons::StrokeWidth * legacyGrid / MyGoIcons::GridSize);
+            painter->setPen(pen);
+            m_penScale = pen.widthF() / PenWidth::Symbol;
+            const QRectF iconRect(-legacyGrid / 2, -legacyGrid / 2, legacyGrid, legacyGrid);
+            PixelSnapper iconSnapper(painter, svgPixelRatio);
             paintIcon(painter, iconRect, iconSnapper);
-            break;
         }
     }
 
@@ -591,6 +555,107 @@ qreal Button::penScale() const
     return m_penScale;
 }    
     
+bool Button::isMyGoStyled() const
+{
+    // Local menu entries (text, search, overflow) are handled separately.
+    if (m_isGtkButton || qobject_cast<const AppMenuButton *>(this)) {
+        return false;
+    }
+    switch (type()) {
+    case KDecoration3::DecorationButtonType::Spacer:
+        return false;
+    default:
+        return true;
+    }
+}
+
+// States from the Chiyuki window-controls spec (window-controls/README.md):
+// quiet at rest, row-hover veil on hover (12% when pressed), danger for Close.
+QColor Button::myGoBackgroundColor() const
+{
+    const auto *deco = qobject_cast<Decoration *>(this->decoration());
+    if (!deco) {
+        return {};
+    }
+    const qreal emphasis = isPressed() ? 1.0 : m_transitionValue;
+
+    if (type() == KDecoration3::DecorationButtonType::Close) {
+        QColor danger = deco->window()->color(KDecoration3::ColorGroup::Warning, KDecoration3::ColorRole::Foreground);
+        danger.setAlphaF(danger.alphaF() * emphasis);
+        return danger;
+    }
+
+    const bool darkTitleBar = qGray(deco->titleBarBackgroundColor().rgb()) < 128;
+    QColor veil = darkTitleBar ? QColor(Qt::white) : QColor(Qt::black);
+    veil.setAlphaF(isPressed() ? 0.12 : 0.05 * m_transitionValue);
+    return veil;
+}
+
+QColor Button::myGoForegroundColor() const
+{
+    const auto *deco = qobject_cast<Decoration *>(this->decoration());
+    if (!deco) {
+        return {};
+    }
+    auto *decoratedClient = deco->window();
+    const bool active = decoratedClient->isActive();
+    const qreal emphasis = isPressed() ? 1.0 : m_transitionValue;
+
+    // Close on hover/press: white glyph on the danger colour (spec). Light
+    // danger colours, such as Chiyuki's #FFB4AB, get the dark title bar
+    // colour instead so the glyph keeps at least 3:1 contrast.
+    if (type() == KDecoration3::DecorationButtonType::Close && emphasis > 0) {
+        const QColor danger = decoratedClient->color(KDecoration3::ColorGroup::Warning, KDecoration3::ColorRole::Foreground);
+        QColor glyph = QColor(Qt::white);
+        if (KColorUtils::contrastRatio(danger, glyph) < 3.0) {
+            glyph = deco->titleBarBackgroundColor();
+            glyph.setAlpha(255);
+        }
+        QColor rest = deco->titleBarForegroundColor();
+        rest.setAlphaF(rest.alphaF() * (active ? 0.7 : 0.45));
+        return KColorUtils::mix(rest, glyph, emphasis);
+    }
+
+    // Toggles that are on (keep above, all desktops, ...) use the accent, also on hover.
+    if (isChecked() && type() != KDecoration3::DecorationButtonType::Maximize) {
+        QColor accent = decoratedClient->palette().color(QPalette::Highlight);
+        if (!active) accent.setAlphaF(accent.alphaF() * 0.7);
+        return accent;
+    }
+
+    // Dimmed text at rest, full text on hover and press.
+    const qreal rest = active ? 0.7 : 0.45;
+    QColor color = deco->titleBarForegroundColor();
+    color.setAlphaF(color.alphaF() * (rest + (1.0 - rest) * emphasis));
+    return color;
+}
+
+void Button::paintMyGoBackground(QPainter *painter, const QColor &color) const
+{
+    const auto *deco = qobject_cast<Decoration *>(this->decoration());
+    if (!deco || !color.isValid() || color.alpha() == 0) {
+        return;
+    }
+
+    // Window buttons already have the spec size; local menu entries span the
+    // whole title bar, so trim them to the same height as the buttons.
+    QRectF rect = geometry();
+    if (qobject_cast<const AppMenuButton *>(this)) {
+        const qreal inset = (rect.height() - deco->controlButtonSize().height()) / 2;
+        if (inset > 0) rect.adjust(0, inset, 0, -inset);
+    }
+    const PixelSnapper snapper(painter);
+    rect = snapper.snap(rect);
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(color);
+    const qreal r = qMin(deco->controlRadius(), qMin(rect.width(), rect.height()) / 2.0);
+    painter->drawRoundedRect(rect, r, r);
+    painter->restore();
+}
+
 QColor Button::backgroundColor() const
 {
     const auto *deco = qobject_cast<Decoration *>(this->decoration());

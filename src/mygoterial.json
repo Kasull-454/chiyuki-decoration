@@ -1,14 +1,14 @@
 {
     "KPlugin": {
-        "Description": "Window decoration",
+        "Description": "Window decoration with quiet MyGo-style buttons, forked from Chiyuki and Material",
         "EnabledByDefault": true,
-        "Id": "com.github.guiodic.material",
-        "Name": "Material",
+        "Id": "moissanite.mygoterial",
+        "Name": "MyGOterial",
         "ServiceTypes": [
             "org.kde.kdecoration3"
         ]
     },
-    "X-KDE-ConfigModule": "materialdecoration_kcm",
+    "X-KDE-ConfigModule": "mygoterialdecoration_kcm",
     "org.kde.kdecoration3": {
         "blur": true,
         "recommendedBorderSize": "None",

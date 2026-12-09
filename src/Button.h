@@ -107,6 +107,11 @@ protected:
     virtual void setHeight(qreal buttonHeight);
 
     virtual QColor backgroundColor() const;
+    // MyGo style: quiet buttons (no background at rest), veil on hover, red Close.
+    bool isMyGoStyled() const;
+    QColor myGoBackgroundColor() const;
+    QColor myGoForegroundColor() const;
+    void paintMyGoBackground(QPainter *painter, const QColor &color) const;
     virtual QColor foregroundColor() const;
 
     QRectF contentArea() const;

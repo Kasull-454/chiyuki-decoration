@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+
+#include <QRectF>
 #include "CustomTilingLayout.h"
 #include <Qt>
 #include <QVariantMap>
@@ -20,5 +22,8 @@ WindowRestoreResult matchesSavedWindowState(KDecoration3::Decoration *decoration
 bool tilingScriptAvailable();
 bool fetchTilingLayout(KDecoration3::Decoration *decoration, CustomTilingLayout &layout);
 bool tileWindow(KDecoration3::Decoration *decoration, Qt::Edges edges);
+// Free zones are placed by the MouseTiler KWin script (required).
+bool mouseTilerAvailable();
+bool tileWindowRect(KDecoration3::Decoration *decoration, const QRectF &zone);
 bool tileCustomWindow(KDecoration3::Decoration *decoration, const QString &tileId);
 }

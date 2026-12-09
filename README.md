@@ -1,182 +1,97 @@
+# MyGOterial
 
-![Locally integrated menu](data/LIM.png)
+*Material, ma con i pulsanti MyGo.* Una decorazione delle finestre per KWin (KDE Plasma 6), fork di
+[material-decoration](https://github.com/guiodic/material-decoration): tiene il menu integrato
+nella barra del titolo, la ricerca nei menu e il ripristino delle finestre, e cambia pulsanti,
+barra del titolo e popup di affiancamento.
 
-# material-decoration
+> [!WARNING]
+> **AI slop, per uso personale.** Il codice l'ha scritto quasi tutto un modello di intelligenza
+> artificiale, seguendo le mie indicazioni. La decorazione è fatta per il mio PC (Fedora Atomic,
+> KDE Plasma 6) e non ha garanzie: niente supporto, niente roadmap, può cambiare o sparire.
+> Non è il progetto originale: per problemi di Material vai su quello, non su questo.
+> Se la usi, fallo a tuo rischio.
 
-Material-ish window decoration theme for KWin with Locally Integrated Menu and
-Menu Search and Window Position Restoration. Based on zzag's original design.
-LIM introduction by Zren. Ported to QT6 by nicman23. Maintained and improved
-(search, wayland support, window management) by guiodic.
+## Cosa cambia rispetto a Material
 
-### Locally Integrated Menu & Search
+- **Pulsanti MyGo.** Chiudi, ingrandisci, ripristina, riduci e tieni sopra seguono la specifica dei
+  pulsanti di finestra Chiyuki (la stessa di [SiC-tty](https://github.com/Kasull-454/SiC-tty)):
+  glifi su griglia 16×16, tratto 1,35 con estremi arrotondati. Gli altri pulsanti di KWin
+  (tieni sotto, su tutti i desktop, arrotola, aiuto, menu dell'app, escludi dalla cattura) sono
+  disegnati con lo stesso stile.
+- **Quattro taglie.** S (80%), M (100%), L (125%), XL (150%). A M un pulsante è 28×26 px con
+  icona da 16 px, raggio 6 e 2 px di spazio tra i pulsanti; le misure sono arrotondate ai pixel
+  fisici dello schermo.
+- **Barra del titolo da 44 px**, che cresce solo per caratteri grandi o in modalità tablet. Lo
+  spazio sopra, a destra e sotto il pulsante Chiudi è identico.
+- **Look Breeze NG** (facoltativo). La barra del titolo può prendere l'aspetto scelto in
+  [Breeze NG](https://github.com/Morzilla/breeze-ng) — Soft (opaco), Glass (vetro con bordo illuminato) o
+  Aurora (vetro con le luci del colore d'accento) — leggendolo da `breezengrc`, così si unisce al
+  corpo della finestra disegnato dallo stile Breeze NG. Con Material restano le opacità classiche.
+- **Layout del popup di affiancamento modificabili** (scheda *Tiling Layouts*), nello stesso formato
+  dei layout popup di [MouseTiler](https://github.com/rxappdev/MouseTiler):
+  - una riga per layout; zone separate da `+`, scritte come `x,y,larghezza,altezza` in percentuale
+    dello schermo oppure come griglia (`3x1` = 3 colonne, 1 riga);
+  - `SPECIAL_KWIN_CUSTOM` mostra le tile personalizzate di KWin (Meta+T);
+  - anteprima dal vivo, numero di colonne del popup, pulsante **Import from MouseTiler** che copia
+    i layout dal `kwinrc`.
+- **Zone libere tramite MouseTiler.** Metà e quarti usano l'affiancamento nativo di KWin; tutte le
+  altre zone (terzi, colonne centrali, layout a strati…) le posiziona MouseTiler, chiamando le sue
+  funzioni con i suoi margini. Senza MouseTiler attivo, quelle zone mostrano un avviso.
+- **Menu integrato** con evidenziazione arrotondata al passaggio del mouse.
 
-This hides the AppMenu icon button and draws the menu in the titlebar. It also
-includes a search button to find actions. It works on both X11 and Wayland. On
-Wayland, GTK apps don't export the menu in a KDE-friendly way. You need to
-start them with `GDK_BACKEND=x11` environment variable or you can try the
-experimental 
-[appmenu-gtk-module-wayland](https://github.com/guiodic/appmenu-gtk-module-wayland)
-(GTK3 only).
+Tutto il resto (menu integrato e ricerca, mnemonici con Alt, ripristino della posizione delle
+finestre, eccezioni per finestra, ombre) è quello di Material: vedi
+[`UPSTREAM-README.md`](UPSTREAM-README.md) e [`WINDOW_RESTORATION.md`](WINDOW_RESTORATION.md).
 
-Hold `Alt` to show menu mnemonics; press the indicated letter to open a menu.
+## Requisiti
 
-### Configuration
+- KDE Plasma 6.8 o successivo (KDecoration 3), Qt 6, KDE Frameworks 6.
+- Lo script KWin **Material Tiling Popup**, installato insieme alla decorazione (è identico a
+  quello di Material, quindi le due decorazioni possono convivere).
+- Facoltativi: **MouseTiler** per le zone libere del popup, **Breeze NG** per il look omonimo.
 
-Make sure you add the AppMenu button in System Settings > Colors & Themes >
-Window Decorations > Configure Titlebar Buttons….
+## Installazione
 
-There, by clicking the pencil icon that is displayed when you select the
-Material theme, you can modify various aspects of the decoration, both in terms
-of appearance and behaviour. For example, you can transform it into a hamburger
-menu, disable the search function, and even decide whether to include inactive
-actions (those that are greyed out) in the search results.
+Solo dai sorgenti. Si installa in `~/.local` accanto a Material, con plugin e configurazione
+separati (`kdecoration_mygoterialrc`). Su Fedora Atomic conviene compilare in una distrobox con le
+stesse versioni di Plasma dell'host.
 
-Note: if you configure the decoration to use Opacity < 100%, 
-[Better Blur effect](https://github.com/xarblu/kwin-effects-better-blur-dx) is
-strongly recommended on Wayland.
+Dipendenze di build su Fedora:
 
-### Actions on Press-and-Hold buttons
-
-Pressing and holding the “Close” button will minimize the window to the traybar
-if the [kwin-minimize2tray](https://github.com/luisbocanegra/kwin-minimize2tray)
-script is present and enabled ( 
-[AUR package](https://aur.archlinux.org/packages/kwin-minimize2tray-git)).
-
-On Plasma 6.6, pressing and holding the "Minimize" button will minimize ALL
-windows but the active one on Plasma 6.6 (Wayland). This requires MinimizeAll
-script (please enable it in System Settings). For X11, please copy the
-directory `/usr/share/kwin-wayland/scripts/minimizeall` to `
-/usr/share/kwin-x11/scripts/minimizeall`.
-
-### Tiling layout popup
-
-Hold the **Maximize** button with the left mouse button to open the tiling
-selector.
-
-In **Button options**, you can also enable opening the popup by hovering over
-Maximize/Restore.
-
-The bottom-left preview shows the current monitor's custom layout (`Meta+T`).
-
-
-![Tiling popup](data/TilingPopUp.png)
-
-
-The popup uses a companion **Material Tiling Popup** KWin script for native quick
-tiling. The script is enabled by default unless explicitly disabled in **System
-Settings > Window Management > KWin Scripts**. If the script was disabled, enable
-it in that panel.
-
-After the first installation, log out and log back in so KWin discovers and
-loads the companion script.
-
-### Mnemonics
-
-When you press `Alt`, the widget displays the keyboard shortcuts for opening
-menus, just like in traditional menu bars. For example, pressing `Alt+F` opens
-the “File” menu.
-
-
-![Mnemonics](data/Mnemonics.png)
-
-
-Limitations: due to the way the Qt toolkit works, you may need to press the key
-combination (e.g., `Alt+F`) twice if there is already an element (e.g., a
-button) in the application interface associated with that shortcut.
-
-# Restore Window position
-
-Position restoration is enabled by default and can be configured in the
-configuration module's **Window Management** tab. The **Material Tiling Popup**
-script must also be enabled in **System Settings > Window Management > KWin
-Scripts**. It supports native Wayland windows only; X11 (XWayland) windows are
-excluded; they are already managed by kwin/xwayland. It works with apps that
-use Kwin-managed decorations. For other apps (i.e. GNOME apps using GTK’s CSD),
-you can enable a Kwin rule to add the ‘shadow-only’ decoration that will enable
-position restoration too.  Windows of the same application without distinct
-Wayland tags share the state of the last closed window.
-
-**After updating the Decoration, it is strongly recommended that you log out and
-log back in.**
-
-The window management settings are stored in 
-`$XDG_STATE_HOME/material-window-staterc` (usually `
-~/.local/state/material-window-staterc`)
-
-# Installation
-
-### Ubuntu
-
-You can find the Ubuntu deb package in the latest 
-[release page](https://github.com/guiodic/material-decoration/releases/latest).
-
-### Fedora
-
-The package is in [Terra repository](https://terrapkg.com/).
-
-### Arch and derivatives
-
-Please install the AUR package 
-[material-kwin-decoration-git](https://aur.archlinux.org/packages/material-kwin-decoration-git).
-
-A pre-built package is present in [chaotic-aur](https://aur.chaotic.cx/).
-
-## Build instructions for Plasma 6
-
-Requires a C++20 compiler, CMake, extra-cmake-modules, Qt 6, KDE Frameworks 6
-and KDecoration3.
-
-Optional: `libwayland` development files, `wayland-scanner` and `plasma-wayland-protocols` ≥ 1.15 enable showing menu mnemonics while holding `Alt`
-on Wayland. Without them, menu shortcuts still work. These optional packages
-are not needed with `\-DFORCE_X11=ON`.
-
-### Debian / Ubuntu
-
-Use a release that provides KDecoration3 and the Plasma version supported by
-this branch.
-
-```sh
-sudo apt install build-essential cmake extra-cmake-modules gettext git \
-  qt6-base-dev qt6-declarative-dev qt6-tools-dev libkdecorations3-dev \
-  libkf6config-dev libkf6configwidgets-dev libkf6coreaddons-dev \
-  libkf6guiaddons-dev libkf6i18n-dev libkf6iconthemes-dev \
-  libkf6kcmutils-dev libkf6service-dev libkf6widgetsaddons-dev \
-  libkf6windowsystem-dev libx11-dev libxcb1-dev
+```bash
+sudo dnf install cmake gcc-c++ extra-cmake-modules kdecoration-devel kf6-ki18n-devel kf6-kconfig-devel kf6-kconfigwidgets-devel kf6-kcoreaddons-devel kf6-kguiaddons-devel kf6-kiconthemes-devel kf6-kwindowsystem-devel kf6-kwidgetsaddons-devel kf6-kcmutils-devel qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel
 ```
-Optional, for Wayland Alt monitoring:
 
-```sh
-sudo apt install libwayland-dev libwayland-bin plasma-wayland-protocols
+Compilazione e installazione:
+
+```bash
+cmake -B build -DCMAKE_INSTALL_PREFIX=$HOME/.local -DKDE_INSTALL_USE_QT_SYS_PATHS=OFF -DKDE_INSTALL_LIBDIR=lib64 -DKDE_INSTALL_QTPLUGINDIR=lib64/qt6/plugins -DKDE_INSTALL_PLUGINDIR=lib64/qt6/plugins -DCMAKE_BUILD_TYPE=Release
 ```
-### Fedora
 
-```sh
-sudo dnf install gcc-c++ make cmake extra-cmake-modules gettext git \
-  qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel kdecoration-devel \
-  kf6-kconfig-devel kf6-kconfigwidgets-devel kf6-kcoreaddons-devel \
-  kf6-kguiaddons-devel kf6-ki18n-devel kf6-kiconthemes-devel \
-  kf6-kcmutils-devel kf6-kservice-devel kf6-kwidgetsaddons-devel \
-  kf6-kwindowsystem-devel libX11-devel libxcb-devel vulkan-headers
+```bash
+cmake --build build -j$(nproc) && cmake --install build
 ```
-Optional, for Wayland Alt monitoring:
 
-```sh
-sudo dnf install wayland-devel plasma-wayland-protocols
+`~/.local/lib64/qt6/plugins` deve essere nel `QT_PLUGIN_PATH` della sessione. Poi esci e rientra,
+e scegli **MyGOterial** in *Impostazioni di sistema → Colori e temi → Decorazioni delle finestre*.
+Ricorda di aggiungere il pulsante del menu applicazione da *Configura i pulsanti della barra del
+titolo…* se vuoi il menu integrato.
+
+KWin tiene in memoria il plugin: dopo ogni reinstallazione serve un nuovo accesso.
+
+## Test
+
+```bash
+cmake -S . -B build-tests -DBUILD_TESTING=ON && cmake --build build-tests -j$(nproc) && (cd build-tests && QT_QPA_PLATFORM=offscreen ctest)
 ```
-### Compile and install
 
-```sh
-git clone https://github.com/guiodic/material-decoration.git
-cd material-decoration
-mkdir build
-cmake -B build . # add this for SonicDE: -DFORCE_X11=ON
-cmake --build build -j$(nproc)
-sudo cmake --install build
-```
-NOTE 1: the master branch is aligned with the latest Plasma version but it is
-compatible with Plasma 6.5+. For earlier ones, see the other (ummantained)
-branches.
+Lo script KWin ha un test a parte in Node: `node tests/TilingScriptTest.js`.
 
-NOTE 2: After 5 August 2026 the Decoration Id changed, please select again
-Material in Systemsettings, if needed.
+## Crediti e licenza
 
+Basato su [material-decoration](https://github.com/guiodic/material-decoration) di guiodic, a sua
+volta dal design originale di zzag, con il menu integrato di Zren e il porting a Qt 6 di nicman23.
+Il formato dei layout viene da [MouseTiler](https://github.com/rxappdev/MouseTiler) di rxappdev.
+
+Licenza [GPL-2.0-or-later](LICENSE), come l'originale.

@@ -24,7 +24,7 @@
 
 K_PLUGIN_FACTORY_WITH_JSON(
     MaterialDecorationFactory,
-    "material.json",
+    "mygoterial.json",
     registerPlugin<Material::Decoration>();
     registerPlugin<Material::Button>();
 );

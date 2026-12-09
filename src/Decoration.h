@@ -144,6 +144,7 @@ private:
     void updateTitleBarHoverState();
 
     void setButtonGroupHeight(KDecoration3::DecorationButtonGroup *buttonGroup, qreal buttonHeight);
+    void setButtonGroupSize(KDecoration3::DecorationButtonGroup *buttonGroup, qreal buttonWidth, qreal buttonHeight);
     void setButtonGroupHorzPadding(KDecoration3::DecorationButtonGroup *buttonGroup, qreal value);
 
     void updateButtonHeight();
@@ -176,7 +177,13 @@ private:
     bool dragFromButtonsEnabled() const;
     bool hideCaptionWhenLimitedSpace() const;
     bool showCaptionOnHover() const;
-    qreal buttonPadding() const;
+    // MyGo window controls metrics (see window-controls/README.md).
+    qreal controlScale() const;
+    QSizeF controlButtonSize() const;
+    qreal controlIconSize() const;
+    qreal controlRadius() const;
+    qreal controlSpacing() const;
+    qreal controlEdgeGap() const;
     qreal titleBarHeight() const;
     qreal appMenuCaptionSpacing() const;
     qreal captionMinWidth() const;
@@ -194,6 +201,11 @@ private:
 
     QColor borderColor() const;
     void updateColors();
+    // Breeze NG compatibility (TitleBarStyle = Breeze NG): the title bar is the
+    // same sheet as the window body drawn by the Breeze NG widget style.
+    void loadBreezeNgLook();
+    bool breezeNgLook() const;
+    void paintBreezeNgOverlay(QPainter *painter, const QPainterPath &area) const;
     QColor titleBarBackgroundColor() const { return m_titleBarBackgroundColor; }
     QColor titleBarOpaqueBackgroundColor() const { return m_titleBarOpaqueBackgroundColor; }
     QColor titleBarForegroundColor() const { return m_titleBarForegroundColor; }
@@ -238,6 +250,17 @@ private:
     QColor m_titleBarBackgroundColor;
     QColor m_titleBarOpaqueBackgroundColor;
     QColor m_titleBarForegroundColor;
+    struct BreezeNgLook {
+        enum Variant { Soft, Glass, Aurora } variant = Soft;
+        qreal sheetAlpha = 1.0;      // Glass 70%, Aurora AuroraBodyOpacity
+        qreal lights = 1.0;          // AuroraLights / 100
+        int grain = 30;              // AuroraGrain
+        bool dimInactive = true;     // AuroraDimInactive
+        QColor secondAccent;         // AuroraSecondAccent
+        bool accentRight = false;    // AuroraAccentRight
+        bool cornerLights = true;    // AuroraCornerLights
+        bool blur = true;            // DecorationBlur != off
+    } m_breezeNg;
 
     mutable QRectF m_captionRect;
     mutable bool m_captionLimited = false;

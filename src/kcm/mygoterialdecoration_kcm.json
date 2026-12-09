@@ -1,0 +1,17 @@
+{
+    "KPlugin": {
+        "Description": "Configuration module for the MyGOterial Decoration",
+        "Id": "org.kde.kdecoration.mygoterial.kcm",
+        "Name": "MyGOterial Decoration",
+        "Icon": "preferences-desktop-theme",
+        "Library": "mygoterialdecoration_kcm"
+    },
+    "X-KDE-PluginInfo-Catalog": "materialdecoration",
+    "X-KDE-KCM-ConfigFile": "kdecoration_mygoterialrc",
+    "X-KDE-ParentApp": "systemsettings",
+    "X-KDE-ParentComponents": [
+        "kcm_kwin_decorations"
+    ],
+    "X-KDE-Keywords": "decoration,mygoterial,chiyuki,material,theme,window",
+    "X-KDE-System-Settings-Parent-Category": "appearance"
+}

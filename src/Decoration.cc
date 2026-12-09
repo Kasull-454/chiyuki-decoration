@@ -76,6 +76,10 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusVariant>
+#include <QRadialGradient>
+#include <KConfigGroup>
+#include <KSharedConfig>
+#include <cmath>
 
 namespace Material
 {
@@ -298,11 +302,21 @@ bool Decoration::showTilingPopup(const QRectF &anchor, bool fromHover)
                 if (!tileCustomWindow(this, id)) QToolTip::showText(QCursor::pos(), i18nd("materialdecoration", "The custom tile is unavailable. Open the popup again."));
             });
         });
+        connect(m_tilingPopup.get(), &TilingPopup::rectSelected, this, [this](const QRectF &zone) {
+            QTimer::singleShot(0, this, [this, zone] {
+                if (!mouseTilerAvailable()) {
+                    QToolTip::showText(QCursor::pos(), i18nd("materialdecoration", "Enable the Mouse Tiler script in System Settings > Window Management > KWin Scripts to use this zone."));
+                } else if (!tileWindowRect(this, zone)) {
+                    QToolTip::showText(QCursor::pos(), i18nd("materialdecoration", "Mouse Tiler could not place the window in this zone."));
+                }
+            });
+        });
         connect(m_tilingPopup.get(), &TilingPopup::zoneSelected, this, [this](Qt::Edges edges) {
             // Defer the geometry change until the menu has released its grab.
             QTimer::singleShot(0, this, [this, edges] { tileWindow(this, edges); });
         });
     }
+    m_tilingPopup->setLayouts(m_internalSettings->tilingLayouts(), m_internalSettings->tilingLayoutColumns());
     m_tilingPopup->setCustomLayout(layout);
     m_tilingPopup->setZoneCornerRadius(m_internalSettings->cornerRadius());
     m_tilingPopup->setSquareCornersTiled(m_internalSettings->squareCornersTiled());
@@ -627,6 +641,7 @@ void Decoration::applySettings()
     }
 
     invalidateCaptionCache();
+    loadBreezeNgLook();
     updateColors();
     updateButtonAnimation();
     updateBordersCornersBlurShadow();
@@ -737,6 +752,11 @@ void Decoration::onSectionUnderMouseChanged(const Qt::WindowFrameSection)
 
 void Decoration::updateBlur()
 {
+    // Breeze NG's DecorationBlur=off leaves the glass see-through and sharp.
+    if (breezeNgLook() && !m_breezeNg.blur) {
+        setBlurRegion(QRegion());
+        return;
+    }
     setBlurRegion(QRegion(0, 0, size().width(), size().height()));
 }
 
@@ -820,12 +840,25 @@ void Decoration::setButtonGroupHorzPadding(KDecoration3::DecorationButtonGroup *
     });
 }
 
+void Decoration::setButtonGroupSize(KDecoration3::DecorationButtonGroup *buttonGroup, qreal buttonWidth, qreal buttonHeight)
+{
+    forEachButton<Button>(buttonGroup, [buttonWidth, buttonHeight](Button *button) {
+        // Text buttons size themselves from their label.
+        if (qobject_cast<TextButton *>(button)) {
+            button->setHeight(buttonHeight);
+        } else {
+            button->updateSize(buttonWidth, buttonHeight);
+        }
+    });
+}
+
 void Decoration::updateButtonHeight()
 {
-    const qreal buttonHeight = titleBarHeight();
-    setButtonGroupHeight(m_leftButtons, buttonHeight);
-    setButtonGroupHeight(m_rightButtons, buttonHeight);
-    setButtonGroupHeight(m_menuButtons, buttonHeight);
+    // MyGo window controls: fixed-size buttons; the local menu keeps the full height.
+    const QSizeF button = controlButtonSize();
+    setButtonGroupSize(m_leftButtons, button.width(), button.height());
+    setButtonGroupSize(m_rightButtons, button.width(), button.height());
+    setButtonGroupHeight(m_menuButtons, titleBarHeight());
 }
 
 void Decoration::invalidateCaptionCache() const
@@ -843,8 +876,12 @@ void Decoration::updateButtonsGeometry()
         m_menuButtons->updateShowing();
     }
 
-    const qreal left = leftOffset();
-    const qreal right = rightOffset();
+    // MyGo spec: Close keeps exactly the same gap from the window's top, right
+    // and bottom of the title bar (measured from the outer edges, borders
+    // included), so it sits centered in the corner; the left group mirrors it.
+    const qreal gap = controlEdgeGap();
+    const qreal left = gap;
+    const qreal right = gap;
     const qreal top = topOffset();
 
     if (m_menuButtons) {
@@ -855,14 +892,14 @@ void Decoration::updateButtonsGeometry()
 
     // Left
     if (m_leftButtons) {
-        m_leftButtons->setPos(QPointF(left, top));
-        m_leftButtons->setSpacing(0);
+        m_leftButtons->setSpacing(controlSpacing());
+        m_leftButtons->setPos(QPointF(left, gap));
     }
 
     // Right
     if (m_rightButtons) {
-        m_rightButtons->setPos(QPointF(size().width() - right - m_rightButtons->geometry().width(), top));
-        m_rightButtons->setSpacing(0);
+        m_rightButtons->setSpacing(controlSpacing());
+        m_rightButtons->setPos(QPointF(size().width() - right - m_rightButtons->geometry().width(), gap));
     }
 
     // Menu
@@ -1165,24 +1202,48 @@ bool Decoration::showCaptionOnHover() const
     return m_internalSettings ? m_internalSettings->showCaptionOnHover() : false;
 }
 
-qreal Decoration::buttonPadding() const
+qreal Decoration::controlScale() const
 {
-    const qreal baseUnit = m_tabletMode ? settings()->gridUnit() * 2 : settings()->gridUnit();
-    switch (m_internalSettings->buttonSize()) {
-    case InternalSettings::ButtonVeryTiny:
-        return baseUnit * 0.2;
-    case InternalSettings::ButtonTiny:
-        return baseUnit * 0.4;
-    case InternalSettings::ButtonSmall:
-        return baseUnit * 0.5;
-    default:
-    case InternalSettings::ButtonDefault:
-        return baseUnit * 0.6;
-    case InternalSettings::ButtonLarge:
-        return baseUnit * 0.8;
-    case InternalSettings::ButtonVeryLarge:
-        return baseUnit * 1.0;
+    qreal scale = 1.0;
+    switch (m_internalSettings ? m_internalSettings->controlSize() : InternalSettings::ControlMedium) {
+    case InternalSettings::ControlSmall: scale = 0.8; break;
+    case InternalSettings::ControlLarge: scale = 1.25; break;
+    case InternalSettings::ControlExtraLarge: scale = 1.5; break;
+    default: break;
     }
+    // Tablet mode doubles the touch targets, as Material does.
+    return m_tabletMode ? scale * 2 : scale;
+}
+
+// Snaps a logical length to whole physical pixels of the window's output.
+static qreal snapToDevice(qreal value, qreal scale, bool down = false)
+{
+    if (scale <= 0) scale = 1;
+    return (down ? std::floor(value * scale) : std::round(value * scale)) / scale;
+}
+
+// MyGo spec at M (100%): 28 x 26 button, 16 px icon, radius 6, spacing 2,
+// each multiplied by the size scale and rounded to whole pixels.
+QSizeF Decoration::controlButtonSize() const
+{
+    const qreal scale = window()->nextScale();
+    return QSizeF(snapToDevice(qRound(28 * controlScale()), scale), snapToDevice(qRound(26 * controlScale()), scale));
+}
+
+qreal Decoration::controlIconSize() const { return qRound(16 * controlScale()); }
+qreal Decoration::controlRadius() const { return qRound(6 * controlScale()); }
+qreal Decoration::controlSpacing() const { return snapToDevice(qRound(2 * controlScale()), window()->nextScale()); }
+
+// The whole header (top border included) is 44 px, or more for big title
+// fonts and tablet mode. The gap around the buttons is rounded down to whole
+// physical pixels and the header shrinks to button + 2 x gap, so the gaps
+// above, beside and below Close are exactly equal (L: 33 + 2 x 5 = 43).
+qreal Decoration::controlEdgeGap() const
+{
+    const QFontMetricsF fontMetrics(settings()->font());
+    const qreal button = controlButtonSize().height();
+    const qreal header = qMax(m_tabletMode ? 88.0 : 44.0, qMax(fontMetrics.height() + 8, button + 4));
+    return qMax<qreal>(0, snapToDevice((header - button) / 2, window()->nextScale(), true));
 }
 
 qreal Decoration::titleBarHeight() const
@@ -1190,8 +1251,9 @@ qreal Decoration::titleBarHeight() const
     if (hideTitleBar()) {
         return 0;
     }
-    const QFontMetricsF fontMetrics(settings()->font());
-    const qreal height = buttonPadding()*2 + fontMetrics.height();
+    // Header = button + 2 x gap; the top border is part of it.
+    const qreal header = controlButtonSize().height() + 2 * controlEdgeGap();
+    const qreal height = qMax<qreal>(header - topOffset(), controlButtonSize().height() / 2);
     // The preview fills its client background using integer coordinates.
     // Keep its titlebar height integral so the thumbnail has no uncovered strips.
     return property("visualParent").isValid() ? qCeil(height) : height;
@@ -1420,6 +1482,10 @@ void Decoration::paintFrameBackground(QPainter *painter, const QRectF &repaintRe
     }
     
     painter->restore();
+
+    if (!hasNoBorders() && breezeNgLook()) {
+        paintBreezeNgOverlay(painter, frameBackgroundPath());
+    }
 }
 
 bool Decoration::hasNoBorders() const
@@ -1435,6 +1501,10 @@ bool Decoration::hasNoBorders() const
 
 QColor Decoration::borderColor() const
 {
+    // Breeze NG: the borders are the same glass as the title bar and the body.
+    if (breezeNgLook() && !m_internalSettings->useCustomBorderColors()) {
+        return m_titleBarBackgroundColor;
+    }
     const auto *decoratedClient = window();
     const bool isActive = decoratedClient->isActive();
     const qreal opacity = isActive
@@ -1471,6 +1541,19 @@ void Decoration::updateColors()
         ? m_internalSettings->activeOpacity()
         : m_internalSettings->inactiveOpacity();
 
+    if (breezeNgLook()) {
+        // As Breeze NG's decoration: the scheme's title bar colour as a sheet of
+        // glass (Glass, Aurora) or opaque (Soft); Aurora can keep inactive
+        // windows looking active ("steady").
+        const bool steady = m_breezeNg.variant == BreezeNgLook::Aurora && !m_breezeNg.dimInactive;
+        const auto ngGroup = (decoratedClient->isActive() || steady) ? KDecoration3::ColorGroup::Active : KDecoration3::ColorGroup::Inactive;
+        m_titleBarOpaqueBackgroundColor = decoratedClient->color(ngGroup, KDecoration3::ColorRole::TitleBar);
+        m_titleBarBackgroundColor = m_titleBarOpaqueBackgroundColor;
+        m_titleBarBackgroundColor.setAlphaF(m_breezeNg.sheetAlpha);
+        m_titleBarForegroundColor = decoratedClient->color(ngGroup, KDecoration3::ColorRole::Foreground);
+        return;
+    }
+
     m_titleBarOpaqueBackgroundColor = decoratedClient->color(group, KDecoration3::ColorRole::TitleBar);
     m_titleBarBackgroundColor = m_titleBarOpaqueBackgroundColor;
     m_titleBarBackgroundColor.setAlphaF(opacity);
@@ -1494,6 +1577,143 @@ void Decoration::paintTitleBarBackground(QPainter *painter, const QRectF &repain
 
     painter->drawPath(m_titleBarPath);
 
+    painter->restore();
+
+    if (breezeNgLook()) {
+        paintBreezeNgOverlay(painter, m_titleBarPath);
+    }
+}
+
+bool Decoration::breezeNgLook() const
+{
+    return m_internalSettings && m_internalSettings->titleBarStyle() == InternalSettings::TitleBarBreezeNG;
+}
+
+void Decoration::loadBreezeNgLook()
+{
+    // The same keys Breeze NG's decoration reads (breezengrc [Common]).
+    auto config = KSharedConfig::openConfig(QStringLiteral("breezengrc"));
+    config->reparseConfiguration();
+    const auto common = config->group(QStringLiteral("Common"));
+    const QString variant = common.readEntry("Variant", QStringLiteral("Soft"));
+    BreezeNgLook look;
+    if (variant.compare(QLatin1String("Aurora"), Qt::CaseInsensitive) == 0) {
+        look.variant = BreezeNgLook::Aurora;
+        look.sheetAlpha = qBound(10, common.readEntry("AuroraBodyOpacity", 60), 100) / 100.0;
+    } else if (variant.compare(QLatin1String("Glass"), Qt::CaseInsensitive) == 0) {
+        look.variant = BreezeNgLook::Glass;
+        look.sheetAlpha = 0.70;
+    }
+    look.lights = qBound(0, common.readEntry("AuroraLights", 100), 180) / 100.0;
+    look.grain = qBound(0, common.readEntry("AuroraGrain", 30), 100);
+    look.dimInactive = common.readEntry("AuroraDimInactive", true);
+    const QString second = common.readEntry("AuroraSecondAccent", QString());
+    look.secondAccent = second.isEmpty() ? QColor() : QColor(second);
+    look.accentRight = common.readEntry("AuroraAccentRight", false);
+    look.cornerLights = common.readEntry("AuroraCornerLights", true);
+    look.blur = common.readEntry("DecorationBlur", QStringLiteral("frame")).toLower() != QLatin1String("off");
+    m_breezeNg = look;
+}
+
+// Breeze NG Aurora: a fine grain for the lights, so their faint gradients do
+// not band (same noise as Breeze NG's decoration).
+static const QPixmap &breezeNgGrainTile(int grain)
+{
+    static QPixmap tile;
+    static int tileGrain = -1;
+    if (tile.isNull() || tileGrain != grain) {
+        tileGrain = grain;
+        const int reach = 2 + grain / 10;
+        QImage image(128, 128, QImage::Format_ARGB32_Premultiplied);
+        quint32 seed = 0x9e3779b9u;
+        for (int y = 0; y < image.height(); ++y) {
+            QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(y));
+            for (int x = 0; x < image.width(); ++x) {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                const int value = int(seed % quint32(2 * reach + 1)) - reach;
+                line[x] = value >= 0 ? qPremultiply(qRgba(255, 255, 255, value)) : qPremultiply(qRgba(0, 0, 0, -value));
+            }
+        }
+        tile = QPixmap::fromImage(image);
+    }
+    return tile;
+}
+
+void Decoration::paintBreezeNgOverlay(QPainter *painter, const QPainterPath &area) const
+{
+    if (hideTitleBar() || m_breezeNg.variant == BreezeNgLook::Soft || area.isEmpty()) {
+        return;
+    }
+    const QRectF rect = area.boundingRect();
+    const bool active = window()->isActive() || (m_breezeNg.variant == BreezeNgLook::Aurora && !m_breezeNg.dimInactive);
+    const bool lightSheet = m_titleBarOpaqueBackgroundColor.lightnessF() >= 0.5;
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->setClipPath(area);
+
+    if (m_breezeNg.variant == BreezeNgLook::Glass) {
+        // The lit top edge of Glass, stopping short of the rounded corners.
+        if (&area == &m_titleBarPath) {
+            const qreal radius = m_internalSettings ? m_internalSettings->cornerRadius() : 0;
+            painter->setPen(QPen(QColor(255, 255, 255, active ? 46 : 26), 1));
+            painter->drawLine(QPointF(radius, 1.0), QPointF(size().width() - radius, 1.0));
+        }
+        painter->restore();
+        return;
+    }
+
+    // Aurora: the same lights the Breeze NG style paints in the window body
+    // (Helper::renderAuroraLights), from the same centres: the corners of the
+    // window's contents. Painted on the title bar and the borders, they run on
+    // into the body without a seam.
+    if (!window()->isShaded()) {
+        const auto b = borders();
+        const QRectF content(b.left(), b.top(), size().width() - b.left() - b.right(), size().height() - b.top() - b.bottom());
+        const QColor highlight = window()->palette().color(QPalette::Active, QPalette::Highlight);
+        const qreal hue = highlight.hslHueF() < 0 ? 0.58 : highlight.hslHueF();
+        const qreal saturation = highlight.hslSaturationF() < 0.15 ? highlight.hslSaturationF() : qBound(0.60, highlight.hslSaturationF() * 1.4, 0.95);
+        const QColor accent = QColor::fromHslF(hue, saturation, lightSheet ? 0.76 : 0.62);
+        QColor second = QColor::fromHslF(std::fmod(hue + 0.17, 1.0), saturation, lightSheet ? 0.78 : 0.64);
+        if (m_breezeNg.secondAccent.isValid()) {
+            const auto &own = m_breezeNg.secondAccent;
+            second = QColor::fromHslF(own.hslHueF() < 0 ? hue : own.hslHueF(),
+                                      own.hslSaturationF() < 0.15 ? own.hslSaturationF() : qBound(0.60, own.hslSaturationF() * 1.4, 0.95),
+                                      lightSheet ? 0.78 : 0.64);
+        }
+        const qreal strength = (lightSheet ? 0.95 : 1.0) * (active ? 1.0 : 0.6) * m_breezeNg.lights;
+        const qreal radius = qBound(260.0, content.width() * 0.55, 620.0);
+        const auto light = [&](const QPointF &centre, qreal r, QColor colour, qreal alpha) {
+            QRadialGradient gradient(centre, r);
+            colour.setAlphaF(qMin(1.0, alpha * strength));
+            gradient.setColorAt(0.0, colour);
+            colour.setAlphaF(qMin(1.0, alpha * strength * 0.46));
+            gradient.setColorAt(0.45, colour);
+            colour.setAlphaF(0.0);
+            gradient.setColorAt(1.0, colour);
+            painter->fillRect(rect, gradient);
+        };
+        if (lightSheet) {
+            painter->fillRect(rect, QColor(255, 255, 255, 120));
+            QColor wash = accent;
+            wash.setAlphaF(qMin(1.0, 0.10 * strength));
+            painter->fillRect(rect, wash);
+        }
+        if (m_breezeNg.cornerLights && strength > 0) {
+            const bool right = m_breezeNg.accentRight;
+            light(right ? content.topRight() : content.topLeft(), radius, accent, 0.52);
+            light(right ? content.topLeft() : content.topRight(), radius * 0.8, second, 0.36);
+            light(right ? content.bottomLeft() : content.bottomRight(), radius * 0.9, accent, 0.32);
+        }
+        if (m_breezeNg.grain > 0) {
+            // Same grain grid as the body (it starts at the contents' corner).
+            const QPointF offset(std::fmod(std::fmod(rect.left() - content.left(), 128.0) + 128.0, 128.0),
+                                 std::fmod(std::fmod(rect.top() - content.top(), 128.0) + 128.0, 128.0));
+            painter->drawTiledPixmap(rect, breezeNgGrainTile(m_breezeNg.grain), offset);
+        }
+    }
     painter->restore();
 }
 

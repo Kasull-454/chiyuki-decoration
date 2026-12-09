@@ -29,7 +29,10 @@ void copyInternalSettings(const InternalSettingsPtr &src, const InternalSettings
         return;
     }
     dst->setTitleAlignment(src->titleAlignment());
-    dst->setButtonSize(src->buttonSize());
+    dst->setControlSize(src->controlSize());
+    dst->setTitleBarStyle(src->titleBarStyle());
+    dst->setTilingLayouts(src->tilingLayouts());
+    dst->setTilingLayoutColumns(src->tilingLayoutColumns());
     dst->setActiveOpacity(src->activeOpacity());
     dst->setInactiveOpacity(src->inactiveOpacity());
     dst->setCornerRadius(src->cornerRadius());

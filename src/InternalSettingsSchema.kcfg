@@ -1,20 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
-    <kcfgfile name="kdecoration_materialrc"/>
+    <kcfgfile name="kdecoration_mygoterialrc"/>
 
     <group name="Windeco">
 
-        <!-- button size -->
-        <entry name="ButtonSize" type="Enum">
+        <!-- Title bar colour: Material's own (with the opacities below) or the look of
+             Breeze NG (Soft, Glass or Aurora, read from breezengrc as its decoration does) -->
+        <entry name="TitleBarStyle" type="Enum">
             <choices>
-                <choice name="ButtonVeryTiny" />
-                <choice name="ButtonTiny" />
-                <choice name="ButtonSmall" />
-                <choice name="ButtonDefault" />
-                <choice name="ButtonLarge" />
-                <choice name="ButtonVeryLarge" />
+                <choice name="TitleBarMaterial" />
+                <choice name="TitleBarBreezeNG" />
             </choices>
-            <default>ButtonDefault</default>
+            <default>TitleBarMaterial</default>
+        </entry>
+
+        <!-- MyGo window controls size: S 80%, M 100%, L 125%, XL 150% -->
+        <entry name="ControlSize" type="Enum">
+            <choices>
+                <choice name="ControlSmall" />
+                <choice name="ControlMedium" />
+                <choice name="ControlLarge" />
+                <choice name="ControlExtraLarge" />
+            </choices>
+            <default>ControlMedium</default>
         </entry>
 
         <!-- corner radius -->
@@ -183,6 +191,16 @@
             <default>750</default>
             <min>500</min>
             <max>5000</max>
+        </entry>
+
+        <!-- MouseTiler-style layouts for the tiling popup, see TilingLayoutParser.h -->
+        <entry name="TilingLayouts" type="String">
+            <default>2x1;1x2;SPECIAL_KWIN_CUSTOM;2x2</default>
+        </entry>
+        <entry name="TilingLayoutColumns" type="Int">
+            <default>2</default>
+            <min>1</min>
+            <max>8</max>
         </entry>
 
         <entry name="DragFromButtonsEnabled" type="Bool">
