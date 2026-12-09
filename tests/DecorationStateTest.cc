@@ -99,7 +99,7 @@ private slots:
 
     void init()
     {
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         config->deleteGroup(QStringLiteral("Windeco"));
         QVERIFY(config->sync());
     }
@@ -120,7 +120,7 @@ private slots:
         QFETCH(bool, longPress);
         QFETCH(bool, hoverPopup);
         QFETCH(bool, scriptAvailable);
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto group = config->group(QStringLiteral("Windeco"));
         group.writeEntry("RememberWindowState", false);
         group.writeEntry("LongPressEnabled", longPress);
@@ -181,7 +181,7 @@ private slots:
     {
         QFETCH(qreal, scale);
         QFETCH(int, radius);
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto group = config->group(QStringLiteral("Windeco"));
         group.writeEntry("CornerRadius", radius);
         group.writeEntry("SquareCornersTiled", true);
@@ -271,7 +271,7 @@ private slots:
         QFETCH(int, mask);
         QFETCH(qreal, scale);
         const auto edges = Qt::Edges::fromInt(mask);
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto group = config->group(QStringLiteral("Windeco"));
         group.writeEntry("ShadowSize", 2);
         group.writeEntry("SquareCornersTiled", false);
@@ -342,7 +342,7 @@ private slots:
         QFETCH(int, mask);
         QFETCH(int, radius);
         QFETCH(qreal, scale);
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto group = config->group(QStringLiteral("Windeco"));
         group.writeEntry("ShadowSize", 2);
         group.writeEntry("CornerRadius", radius);
@@ -373,7 +373,7 @@ private slots:
 
     void shadedShadowKeepsBottomEdge()
     {
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         config->group(QStringLiteral("Windeco")).writeEntry("ShadowSize", 2);
         QVERIFY(config->sync());
         MaterialTest::Bridge bridge;
@@ -402,7 +402,7 @@ private slots:
 
     void shadowCacheEviction()
     {
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto group = config->group(QStringLiteral("Windeco"));
         MaterialTest::Bridge bridge;
         auto decoration = create(bridge);
@@ -456,7 +456,7 @@ private slots:
     void previewShadowTileContinuity()
     {
         QFETCH(int, mask);
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         config->group(QStringLiteral("Windeco")).writeEntry("ShadowSize", 2);
         QVERIFY(config->sync());
         MaterialTest::Bridge realBridge;
@@ -578,7 +578,7 @@ private slots:
         QFETCH(qreal, scale);
         QFETCH(bool, rtl);
         QFETCH(bool, gtk);
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         config->group(QStringLiteral("Windeco")).writeEntry("AnimationsEnabled", false);
         QVERIFY(config->sync());
 
@@ -724,7 +724,7 @@ private slots:
 
     void hamburgerIcon()
     {
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto group = config->group(QStringLiteral("Windeco"));
         group.writeEntry("HamburgerMenu", true);
         group.writeEntry("MenuAlwaysShow", true);
@@ -810,7 +810,7 @@ private slots:
     void overflowHideCallbacks()
     {
         QFETCH(int, scenario);
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto settings = config->group(QStringLiteral("Windeco"));
         settings.writeEntry("HamburgerMenu", true);
         settings.writeEntry("MenuAlwaysShow", true);
@@ -918,7 +918,7 @@ private slots:
         QFETCH(bool, clipped);
         QFETCH(qreal, opacity);
         QFETCH(QPainter::CompositionMode, composition);
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto group = config->group(QStringLiteral("Windeco"));
         group.writeEntry("CornerRadius", 16);
         group.writeEntry("AnimationsEnabled", false);
@@ -1003,7 +1003,7 @@ private slots:
         auto *client = bridge.client;
         auto *window = decoration->window();
         const auto setting = [&](const char *key, const QVariant &value) {
-            auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+            auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
             config->group(QStringLiteral("Windeco")).writeEntry(key, value);
             QVERIFY(config->sync());
             Q_EMIT decoration->settings()->reconfigured();

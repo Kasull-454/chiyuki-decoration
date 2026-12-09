@@ -187,7 +187,7 @@ private slots:
     }
     void conflictingScriptDisablesRestorationWithoutChangingPreference() {
         auto kwin = KSharedConfig::openConfig("kwinrc");
-        auto material = KSharedConfig::openConfig("kdecoration_materialrc");
+        auto material = KSharedConfig::openConfig("kdecoration_mygoterialrc");
         auto plugins = kwin->group("Plugins");
         auto windeco = material->group("Windeco");
         const auto originalScript = plugins.readEntry("rememberwindowpositionsEnabled", QVariant());

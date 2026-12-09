@@ -48,7 +48,7 @@ private slots:
         QFETCH(bool, active);
         QFETCH(bool, customBorder);
         QFETCH(bool, borderAccent);
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto group = config->group(QStringLiteral("Windeco"));
         group.writeEntry("AnimationsEnabled", false);
         group.writeEntry("ActiveOpacity", 1.0);

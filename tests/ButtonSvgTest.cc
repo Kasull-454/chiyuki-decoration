@@ -25,7 +25,7 @@ class ButtonSvgTest : public QObject
 private slots:
     void initTestCase()
     {
-        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+        auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         config->group(QStringLiteral("Windeco")).writeEntry("AnimationsEnabled", false);
         QVERIFY(config->sync());
         m_loader.setFileName(QString::fromUtf8(MATERIAL_DECORATION_PLUGIN));
@@ -33,7 +33,7 @@ private slots:
         QVERIFY2(m_factory, qPrintable(m_loader.errorString()));
     }
 
-    void alignedStrokes_data()
+    void exportsVisibleGlyphs_data()
     {
         QTest::addColumn<KDecoration3::DecorationButtonType>("type");
         QTest::addColumn<bool>("checked");
@@ -46,7 +46,7 @@ private slots:
         }
     }
 
-    void alignedStrokes()
+    void exportsVisibleGlyphs()
     {
         QFETCH(KDecoration3::DecorationButtonType, type);
         QFETCH(bool, checked);
@@ -87,18 +87,21 @@ private slots:
             QPainter painter(&image);
             renderer.render(&painter, QRectF(image.rect()));
         }
-        int paintedPixels = 0;
+        // MyGo glyphs are round-capped 1.35 px strokes, antialiased on purpose,
+        // so they are not expected to sit on the pixel grid like Material's.
+        // The export must still show a solid glyph that stays off the edges.
+        int solidPixels = 0;
         for (int y = 0; y < image.height(); ++y) {
             for (int x = 0; x < image.width(); ++x) {
                 const int alpha = qAlpha(image.pixel(x, y));
-                // Allow two alpha levels for SVG numeric serialization.
-                QVERIFY2(alpha <= 2 || alpha >= 253,
-                    qPrintable(QStringLiteral("SVG stroke misses pixel grid: (%1,%2), alpha=%3")
+                solidPixels += alpha >= 200;
+                if (x == 0 || y == 0 || x == image.width() - 1 || y == image.height() - 1) {
+                    QVERIFY2(alpha <= 2, qPrintable(QStringLiteral("SVG glyph touches the icon edge: (%1,%2), alpha=%3")
                         .arg(x).arg(y).arg(alpha)));
-                paintedPixels += alpha >= 253;
+                }
             }
         }
-        QVERIFY(paintedPixels > 0);
+        QVERIFY2(solidPixels >= 6, qPrintable(QStringLiteral("SVG glyph too faint: %1 solid pixels").arg(solidPixels)));
     }
 };
 
