@@ -104,28 +104,22 @@ private slots:
         QVERIFY(config->sync());
     }
 
-    void inactiveTilingAccess_data()
+    void maximizeNeverQueriesScript_data()
     {
         QTest::addColumn<bool>("longPress");
-        QTest::addColumn<bool>("hoverPopup");
-        QTest::addColumn<bool>("scriptAvailable");
-        QTest::newRow("disabled") << false << false << true;
-        QTest::newRow("tooltip-without-script") << true << false << false;
-        QTest::newRow("hover-without-script") << false << true << false;
-        QTest::newRow("tooltip-with-script") << true << false << true;
+        QTest::newRow("long-press-off") << false;
+        QTest::newRow("long-press-on") << true;
     }
 
-    void inactiveTilingAccess()
+    // There is no tiling popup: hovering Maximize must not touch the KWin
+    // script or the window, whatever the long-press setting.
+    void maximizeNeverQueriesScript()
     {
         QFETCH(bool, longPress);
-        QFETCH(bool, hoverPopup);
-        QFETCH(bool, scriptAvailable);
         auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto group = config->group(QStringLiteral("Windeco"));
         group.writeEntry("RememberWindowState", false);
         group.writeEntry("LongPressEnabled", longPress);
-        group.writeEntry("TilingPopupHoverEnabled", hoverPopup);
-        group.writeEntry("TilingPopupHoverDelay", 500);
         QVERIFY(config->sync());
 
         QObject scripting;
@@ -135,7 +129,7 @@ private slots:
         QJSEngine engine(&scripting);
         const auto result = engine.evaluate(QStringLiteral(
             "var lookups = 0; Object.defineProperty(this, 'materialTiling', {get: function() {"
-            "++lookups; return %1; }});").arg(scriptAvailable ? QStringLiteral("function() { return []; }") : QStringLiteral("undefined")));
+            "++lookups; return function() { return []; }; }});"));
         QVERIFY(!result.isError());
         TilingAccessWindow owner;
         MaterialTest::Bridge bridge;
@@ -148,22 +142,15 @@ private slots:
         Q_EMIT decoration->settings()->reconfigured();
         decoration->apply(decoration->nextState()->clone());
         QCoreApplication::processEvents();
-        QCOMPARE(owner.propertyReads, 0);
-        QCOMPARE(engine.globalObject().property("lookups").toInt(), 0);
         const auto buttons = decoration->findChildren<KDecoration3::DecorationButton *>();
         QCOMPARE(buttons.size(), 1);
         auto *button = buttons.first();
         QHoverEvent hover(QEvent::HoverEnter, button->geometry().center(), button->geometry().center(), QPointF(-1, -1));
         QCoreApplication::sendEvent(button, &hover);
         QVERIFY(button->isHovered());
-        if (longPress || hoverPopup) {
-            QTRY_VERIFY(engine.globalObject().property("lookups").toInt() > 0);
-        } else {
-            QTest::qWait(600);
-            QCOMPARE(engine.globalObject().property("lookups").toInt(), 0);
-        }
-        if (scriptAvailable && longPress) QVERIFY(owner.propertyReads > 0);
-        else QCOMPARE(owner.propertyReads, 0);
+        QTest::qWait(600);
+        QCOMPARE(engine.globalObject().property("lookups").toInt(), 0);
+        QCOMPARE(owner.propertyReads, 0);
     }
 
     void shadowReuse_data()

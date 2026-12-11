@@ -25,7 +25,6 @@ set(KCM_SRCS
     ExceptionDialog.cc
     ExceptionModel.cc
     ExceptionListWidget.cc
-    TilingLayoutPreview.h
 )
 
 ki18n_wrap_ui(KCM_SRCS

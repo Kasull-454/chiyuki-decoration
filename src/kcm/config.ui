@@ -605,7 +605,7 @@ When disabled, uses the decoration button highlighting.</string>
           <string>Menus follow decoration colors</string>
          </property>
          <property name="toolTip">
-          <string>Uses the window color scheme for popup menus and the tiling popup.
+          <string>Uses the window color scheme for popup menus.
 When disabled, uses the default system palette.</string>
          </property>
         </widget>
@@ -704,8 +704,8 @@ Higher values make the shadow stronger.</string>
             <string>Enable long-press actions on window buttons</string>
            </property>
            <property name="toolTip">
-            <string>Hold Maximize to show snapping zones, Minimize to minimize other windows
-on the screen, or Close to minimize to the system tray.
+            <string>Hold Minimize to minimize other windows on the screen,
+or Close to minimize to the system tray.
 Requires the corresponding support or scripts.
 See the information button for requirements.</string>
            </property>
@@ -784,51 +784,6 @@ See the information button for requirements.</string>
          </item>
         </layout>
        </item>
-       <item row="3" column="1">
-        <widget class="QCheckBox" name="kcfg_TilingPopupHoverEnabled">
-         <property name="text"><string>Open tiling popup when hovering over maximize</string></property>
-         <property name="toolTip">
-          <string>Shows snapping zones when the pointer stays over Maximize, without clicking.
-Requires the Material Tiling Popup KWin script.</string>
-         </property>
-        </widget>
-       </item>
-       <item row="4" column="1">
-        <layout class="QHBoxLayout" name="kcfg_TilingPopupHoverDelayIndentLayout">
-         <item>
-          <spacer name="kcfg_TilingPopupHoverDelayIndentSpacer">
-           <property name="orientation"><enum>Qt::Horizontal</enum></property>
-           <property name="sizeType"><enum>QSizePolicy::Fixed</enum></property>
-           <property name="sizeHint" stdset="0"><size><width>20</width><height>0</height></size></property>
-          </spacer>
-         </item>
-         <item>
-          <layout class="QFormLayout" name="kcfg_TilingPopupHoverDelayFormLayout">
-           <property name="labelAlignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
-           <item row="0" column="0">
-            <widget class="QLabel" name="tilingPopupHoverDelayLabel">
-             <property name="text"><string>Tiling popup hover delay</string></property>
-             <property name="toolTip">
-              <string>Time to wait before opening the tiling
-popup while the pointer stays over Maximize.</string>
-             </property>
-            </widget>
-           </item>
-           <item row="0" column="1">
-            <widget class="QSpinBox" name="kcfg_TilingPopupHoverDelay">
-             <property name="suffix"><string> ms</string></property>
-             <property name="minimum"><number>500</number></property>
-             <property name="maximum"><number>5000</number></property>
-             <property name="toolTip">
-              <string>Time to wait before opening the tiling
-popup while the pointer stays over Maximize.</string>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-        </layout>
-       </item>
        <item row="2" column="1">
         <widget class="QCheckBox" name="kcfg_DragFromButtonsEnabled">
          <property name="text">
@@ -839,65 +794,6 @@ popup while the pointer stays over Maximize.</string>
 buttons such as Minimize and Maximize.
 Application menu buttons still allow dragging when this is disabled.</string>
          </property>
-        </widget>
-       </item>
-      </layout>
-     </widget>
-     <widget class="QWidget" name="tilingLayoutsTab">
-      <attribute name="title"><string>Tiling Layouts</string></attribute>
-      <layout class="QVBoxLayout" name="tilingLayoutsLayout">
-       <item>
-        <widget class="QLabel" name="tilingLayoutsHelp">
-         <property name="wordWrap"><bool>true</bool></property>
-         <property name="textFormat"><enum>Qt::RichText</enum></property>
-         <property name="text">
-          <string>Layouts shown by the tiling popup (long press or hover on Maximize), in the same format as MouseTiler popup layouts. One layout per line; zones are separated by &lt;b&gt;+&lt;/b&gt; and written as &lt;b&gt;x,y,width,height&lt;/b&gt; in percent of the screen, or as a grid such as &lt;b&gt;3x1&lt;/b&gt; (3 columns, 1 row). &lt;b&gt;SPECIAL_KWIN_CUSTOM&lt;/b&gt; shows KWin's custom tiles (Meta+T). Halves and quarters use KWin quick tiling; other zones are placed by the Mouse Tiler KWin script (required), with its margins. Lines starting with # are ignored.</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPlainTextEdit" name="kcfg_TilingLayouts">
-         <property name="lineWrapMode"><enum>QPlainTextEdit::NoWrap</enum></property>
-         <property name="placeholderText"><string>2x1
-0,0,33,100+33,0,34,100+67,0,33,100
-SPECIAL_KWIN_CUSTOM</string></property>
-        </widget>
-       </item>
-       <item>
-        <layout class="QHBoxLayout" name="tilingLayoutsControls">
-         <item>
-          <widget class="QLabel" name="tilingLayoutColumnsLabel">
-           <property name="text"><string>Popup columns</string></property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QSpinBox" name="kcfg_TilingLayoutColumns">
-           <property name="minimum"><number>1</number></property>
-           <property name="maximum"><number>8</number></property>
-          </widget>
-         </item>
-         <item>
-          <spacer name="tilingLayoutsControlsSpacer">
-           <property name="orientation"><enum>Qt::Horizontal</enum></property>
-          </spacer>
-         </item>
-         <item>
-          <widget class="QPushButton" name="importMouseTilerButton">
-           <property name="text"><string>Import from MouseTiler</string></property>
-           <property name="toolTip"><string>Copies the popup layouts configured in the MouseTiler KWin script.
-MouseTiler specials other than plain zones are skipped.</string></property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="resetTilingLayoutsButton">
-           <property name="text"><string>Reset</string></property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <widget class="QLabel" name="tilingLayoutsStatus">
-         <property name="wordWrap"><bool>true</bool></property>
         </widget>
        </item>
       </layout>

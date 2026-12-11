@@ -2,8 +2,8 @@
 
 *Material, ma con i pulsanti MyGo.* Una decorazione delle finestre per KWin (KDE Plasma 6), fork di
 [material-decoration](https://github.com/guiodic/material-decoration): tiene il menu integrato
-nella barra del titolo, la ricerca nei menu e il ripristino delle finestre, e cambia pulsanti,
-barra del titolo e popup di affiancamento.
+nella barra del titolo, la ricerca nei menu e il ripristino delle finestre, e cambia pulsanti e
+barra del titolo.
 
 > [!WARNING]
 > **AI slop, per uso personale.** Il codice l'ha scritto quasi tutto un modello di intelligenza
@@ -32,16 +32,10 @@ barra del titolo e popup di affiancamento.
   [Breeze NG](https://github.com/Morzilla/breeze-ng) — Soft (opaco), Glass (vetro con bordo illuminato) o
   Aurora (vetro con le luci del colore d'accento) — leggendolo da `breezengrc`, così si unisce al
   corpo della finestra disegnato dallo stile Breeze NG. Con Material restano le opacità classiche.
-- **Layout del popup di affiancamento modificabili** (scheda *Tiling Layouts*), nello stesso formato
-  dei layout popup di [MouseTiler](https://github.com/rxappdev/MouseTiler):
-  - una riga per layout; zone separate da `+`, scritte come `x,y,larghezza,altezza` in percentuale
-    dello schermo oppure come griglia (`3x1` = 3 colonne, 1 riga);
-  - `SPECIAL_KWIN_CUSTOM` mostra le tile personalizzate di KWin (Meta+T);
-  - anteprima dal vivo, numero di colonne del popup, pulsante **Import from MouseTiler** che copia
-    i layout dal `kwinrc`.
-- **Zone libere tramite MouseTiler.** Metà e quarti usano l'affiancamento nativo di KWin; tutte le
-  altre zone (terzi, colonne centrali, layout a strati…) le posiziona MouseTiler, chiamando le sue
-  funzioni con i suoi margini. Senza MouseTiler attivo, quelle zone mostrano un avviso.
+- **Niente popup di affiancamento.** Il popup di Material (pressione lunga o passaggio del mouse
+  su Ingrandisci) è stato tolto: per affiancare le finestre uso direttamente
+  [MouseTiler](https://github.com/rxappdev/MouseTiler). La pressione lunga resta su Riduci
+  (riduci le altre finestre) e Chiudi (riduci nel vassoio).
 - **Menu integrato** con evidenziazione arrotondata al passaggio del mouse.
 
 Tutto il resto (menu integrato e ricerca, mnemonici con Alt, ripristino della posizione delle
@@ -51,9 +45,10 @@ finestre, eccezioni per finestra, ombre) è quello di Material: vedi
 ## Requisiti
 
 - KDE Plasma 6.8 o successivo (KDecoration 3), Qt 6, KDE Frameworks 6.
-- Lo script KWin **Material Tiling Popup**, installato insieme alla decorazione (è identico a
-  quello di Material, quindi le due decorazioni possono convivere).
-- Facoltativi: **MouseTiler** per le zone libere del popup, **Breeze NG** per il look omonimo.
+- Lo script KWin di Material (`material-tiling`), installato insieme alla decorazione: serve al
+  ripristino della posizione delle finestre. È identico a quello di Material, quindi le due
+  decorazioni possono convivere.
+- Facoltativo: **Breeze NG** per il look omonimo.
 
 ## Installazione
 
@@ -96,6 +91,5 @@ Lo script KWin ha un test a parte in Node: `node tests/TilingScriptTest.js`.
 
 Basato su [material-decoration](https://github.com/guiodic/material-decoration) di guiodic, a sua
 volta dal design originale di zzag, con il menu integrato di Zren e il porting a Qt 6 di nicman23.
-Il formato dei layout viene da [MouseTiler](https://github.com/rxappdev/MouseTiler) di rxappdev.
 
 Licenza [GPL-2.0-or-later](LICENSE), come l'originale.

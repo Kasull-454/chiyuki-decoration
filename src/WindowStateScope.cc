@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "WindowStateScope.h"
 #include "WindowState.h"
-#include "TilingController.h"
+#include "WindowStateScript.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>

@@ -87,7 +87,6 @@ public:
 
 private:
     void updateAnimationState(bool hovered);
-    void setTilingPopupOpen(bool open);
     bool isVisuallyHovered() const;
     void handleHoldTimeout();
     void cancelLongPress();
@@ -124,7 +123,6 @@ protected:
     void invokeLongPressAction(const QString &shortcut, const QString &script, const QString &unavailableMessage);
     void onCloseHold();
     void onMinimizeHold();
-    void onMaximizeHold();
 
     bool m_animationEnabled;
     QVariantAnimation *m_animation;
@@ -136,7 +134,6 @@ protected:
     bool m_isRightmost = false;
 
     QTimer *m_holdTimer = nullptr;
-    QTimer *m_hoverTimer = nullptr;
     QTimer *m_toolTipTimer = nullptr;
     quint64 m_toolTipGeneration = 0;
     QString m_toolTipText;
@@ -145,7 +142,6 @@ protected:
     bool m_restoringHover = false;
     QString m_longPressWarning;
     quint64 m_pressGeneration = 0;
-    bool m_tilingPopupOpen = false;
     qreal m_penScale = 1.0;
 
     friend class Decoration;

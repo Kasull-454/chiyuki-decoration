@@ -50,7 +50,6 @@ namespace Material
 
 class Button;
 class TextButton;
-class TilingPopup;
 class NavigableMenu;
 class MenuOverflowButton;
 
@@ -63,14 +62,10 @@ public:
     ~Decoration() override;
 
     void paint(QPainter *painter, const QRectF &repaintRegion) override;
-    bool showTilingPopup(const QRectF &anchor, bool fromHover = false);
-    bool isTilingPopupVisible() const;
     NavigableMenu *createNavigableMenu(QWidget *parent = nullptr);
 
 signals:
     void menuPaletteSettingsChanged();
-    void tilingPopupVisibilityChanged(bool visible);
-    void tilingPopupUnavailable(const QString &message);
 
 public slots:
     bool init() override;
@@ -78,7 +73,6 @@ public slots:
 
 private slots:
     void onTabletModeChanged(bool mode);
-    void closeTilingPopup();
     void cancelButtonActionsForDrag();
 
 protected:
@@ -90,10 +84,6 @@ protected:
     void wheelEvent(QWheelEvent *event) override;
 
 private:
-    std::unique_ptr<TilingPopup> m_tilingPopup;
-    bool m_tilingPopupOpening = false;
-    QTimer m_tilingPopupHoverMonitor;
-    QElapsedTimer m_tilingPopupOutsideTime;
 
     void onSectionUnderMouseChanged(const Qt::WindowFrameSection value);
     void onSizeChanged();

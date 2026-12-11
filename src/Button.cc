@@ -22,7 +22,6 @@
 #include "Button.h"
 #include "ButtonBackground.h"
 #include "LongPressAction.h"
-#include "TilingController.h"
 #include "Material.h"
 #include "Decoration.h"
 
@@ -136,37 +135,6 @@ Button::Button(KDecoration3::DecorationButtonType type, Decoration *decoration, 
     });
     
    
-    if (type == KDecoration3::DecorationButtonType::Maximize) {
-        m_hoverTimer = new QTimer(this);
-        m_hoverTimer->setSingleShot(true);
-        connect(m_hoverTimer, &QTimer::timeout, this, [this, decoration] {
-            if (isHovered() && isEnabled() && isVisible() &&
-                QApplication::mouseButtons() == Qt::NoButton &&
-                decoration->m_internalSettings->tilingPopupHoverEnabled()) {
-                decoration->showTilingPopup(geometry(), true);
-            }
-        });
-        connect(this, &Button::hoveredChanged, this, [this, decoration](bool hovered) {
-            m_hoverTimer->stop();
-            if (hovered && decoration->m_internalSettings->tilingPopupHoverEnabled()) {
-                // The base button has already requested its tooltip on this signal.
-                decoration->requestHideToolTip();
-                if (!isPressed()) m_hoverTimer->start(decoration->m_internalSettings->tilingPopupHoverDelay());
-            }
-        });
-        connect(this, &Button::pressedChanged, this, [this] {
-            if (isPressed()) m_hoverTimer->stop();
-        });
-        connect(decoration, &Decoration::tilingPopupUnavailable, this, [this](const QString &message) {
-            if (m_longPressToolTipSuspended) m_longPressWarning = message;
-        });
-        connect(decoration, &Decoration::tilingPopupVisibilityChanged, this, &Button::setTilingPopupOpen);
-        setTilingPopupOpen(decoration->isTilingPopupVisible());
-        connect(decoration->window(), &KDecoration3::DecoratedWindow::maximizeableChanged,
-                this, [this](bool maximizeable) {
-            if (!maximizeable) cancelLongPress();
-        });
-    }
 
     if (type == KDecoration3::DecorationButtonType::Minimize ||
         type == KDecoration3::DecorationButtonType::Maximize ||
@@ -193,11 +161,6 @@ Button::Button(KDecoration3::DecorationButtonType type, Decoration *decoration, 
     }
 
     connect(this, &Button::hoveredChanged, this, &Button::updateAnimationState);
-    connect(this, &Button::hoveredChanged, this, [this](bool hovered) {
-        if (!hovered && this->type() == KDecoration3::DecorationButtonType::Maximize) {
-            m_holdTimer->stop();
-        }
-    });
 
     
     connect(this, &Button::transitionValueChanged, this, [this]() {
@@ -217,7 +180,6 @@ Button::Button(KDecoration3::DecorationButtonType type, Decoration *decoration, 
         const auto *deco = qobject_cast<Decoration *>(this->decoration());
         if (deco && deco->m_internalSettings->longPressEnabled() &&
             (this->type() == KDecoration3::DecorationButtonType::Close ||
-            this->type() == KDecoration3::DecorationButtonType::Maximize ||
             this->type() == KDecoration3::DecorationButtonType::Minimize)) {
             if (isPressed()) {
                 m_longPressTriggered = false;
@@ -357,10 +319,6 @@ void Button::mousePressEvent(QMouseEvent *event)
     m_longPressWarning.clear();
     ++m_pressGeneration;
     KDecoration3::DecorationButton::mousePressEvent(event);
-    // Preserve KWin's separate middle/right-click maximize actions.
-    if (type() == KDecoration3::DecorationButtonType::Maximize && event->button() != Qt::LeftButton) {
-        m_holdTimer->stop();
-    }
 }
 
 void Button::mouseReleaseEvent(QMouseEvent *event)
@@ -938,34 +896,12 @@ void Button::setIsRightmost(bool isRightmost)
 
 bool Button::isVisuallyHovered() const
 {
-    return isHovered() || m_tilingPopupOpen;
-}
-
-void Button::setTilingPopupOpen(bool open)
-{
-    if (m_tilingPopupOpen == open) return;
-    m_tilingPopupOpen = open;
-    refreshLongPressToolTip();
-    updateAnimationState(isHovered());
-    UPDATE_GEOM();
+    return isHovered();
 }
 
 void Button::updateAnimationState(bool hovered)
 {
-    if (m_tilingPopupOpen) {
-        // Popup grabs generate hover changes even while the logical hover is
-        // pinned. Restarting a completed Forward animation resets it to zero.
-        m_animation->stop();
-        setTransitionValue(1);
-        UPDATE_GEOM();
-        return;
-    }
     if (m_animationEnabled) {
-        if (type() == KDecoration3::DecorationButtonType::Maximize
-            && ((hovered && qFuzzyCompare(m_transitionValue, 1.0)) || (!hovered && qFuzzyIsNull(m_transitionValue)))) {
-            m_animation->stop();
-            return;
-        }
         const QAbstractAnimation::Direction dir = hovered ? QAbstractAnimation::Forward : QAbstractAnimation::Backward;
         if (m_animation->state() == QAbstractAnimation::Running && m_animation->direction() != dir) {
             m_animation->stop();
@@ -983,7 +919,6 @@ void Button::updateAnimationState(bool hovered)
 void Button::cancelLongPress()
 {
     m_holdTimer->stop();
-    if (m_hoverTimer) m_hoverTimer->stop();
     // A script availability check may already be pending when movement starts.
     ++m_pressGeneration;
     m_longPressTriggered = false;
@@ -1018,12 +953,7 @@ void Button::refreshLongPressToolTip()
     m_toolTipTimer->stop();
     const auto generation = ++m_toolTipGeneration;
     auto *deco = qobject_cast<Decoration *>(decoration());
-    if (!deco || m_isGtkButton || !isHovered() || isPressed() || !isVisible() || !isEnabled() || m_tilingPopupOpen || m_longPressToolTipSuspended) {
-        m_toolTipText.clear();
-        return;
-    }
-    if (type() == KDecoration3::DecorationButtonType::Maximize && deco->m_internalSettings->tilingPopupHoverEnabled()) {
-        deco->requestHideToolTip();
+    if (!deco || m_isGtkButton || !isHovered() || isPressed() || !isVisible() || !isEnabled() || m_longPressToolTipSuspended) {
         m_toolTipText.clear();
         return;
     }
@@ -1032,22 +962,14 @@ void Button::refreshLongPressToolTip()
         deco->requestShowToolTip(m_toolTipText);
     }
     const auto update = [this, generation](bool available) {
-        if (generation != m_toolTipGeneration || !isHovered() || isPressed() || !isVisible() || !isEnabled() || m_tilingPopupOpen || m_longPressToolTipSuspended) return;
+        if (generation != m_toolTipGeneration || !isHovered() || isPressed() || !isVisible() || !isEnabled() || m_longPressToolTipSuspended) return;
         auto *deco = qobject_cast<Decoration *>(decoration());
         if (!deco) return;
-        if (type() == KDecoration3::DecorationButtonType::Maximize && deco->m_internalSettings->tilingPopupHoverEnabled()) {
-            deco->requestHideToolTip();
-            m_toolTipText.clear();
-            return;
-        }
         QString text = normalToolTip();
         if (available && deco->m_internalSettings->longPressEnabled()) {
             switch (type()) {
             case KDecoration3::DecorationButtonType::Minimize:
                 text += QLatin1Char('\n') + i18nd("materialdecoration", "Press and hold to minimize other windows");
-                break;
-            case KDecoration3::DecorationButtonType::Maximize:
-                text += QLatin1Char('\n') + i18nd("materialdecoration", "Press and hold to show snapping zones");
                 break;
             case KDecoration3::DecorationButtonType::Close:
                 text += QLatin1Char('\n') + i18nd("materialdecoration", "Press and hold to minimize to the notification area");
@@ -1069,22 +991,18 @@ void Button::refreshLongPressToolTip()
     } else if (type() == KDecoration3::DecorationButtonType::Close) {
         checkLongPressAction(this, QStringLiteral("Minimize to tray"), QStringLiteral("com.github.luisbocanegra.minimize2tray"), update);
     } else {
-        update(tilingScriptAvailable() && canTileWindow(deco));
+        update(false);
     }
 }
 
 void Button::handleHoldTimeout()
 {
-    if (type() == KDecoration3::DecorationButtonType::Maximize && (!isPressed() || !isHovered())) return;
     m_longPressTriggered = true;
     m_longPressToolTipSuspended = true;
     refreshLongPressToolTip();
     switch (type()) {
     case KDecoration3::DecorationButtonType::Close:
         onCloseHold();
-        break;
-    case KDecoration3::DecorationButtonType::Maximize:
-        onMaximizeHold();
         break;
     case KDecoration3::DecorationButtonType::Minimize:
         onMinimizeHold();
@@ -1132,19 +1050,6 @@ void Button::onMinimizeHold()
 {
     invokeLongPressAction(QStringLiteral("minimizeAllOthersActiveScreen"), {},
                          i18nd("materialdecoration", "The action to minimize all other windows is unavailable. It requires Plasma 6.6 or later."));
-}
-
-void Button::onMaximizeHold()
-{
-    auto *deco = qobject_cast<Decoration *>(decoration());
-    if (!deco || !deco->showTilingPopup(geometry())) {
-        // Preserve the normal click if this host cannot perform native tiling.
-        m_longPressTriggered = false;
-        m_longPressToolTipSuspended = false;
-    } else {
-        // The popup takes the mouse grab, so the release may never reach us.
-        forceUnpress();
-    }
 }
 
 } // namespace Material

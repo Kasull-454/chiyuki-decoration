@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "WindowState.h"
 #include "WindowStateScope.h"
-#include "TilingController.h"
+#include "WindowStateScript.h"
 #include "InternalSettings.h"
 #include "ExceptionList.h"
 #include "SettingsProvider.h"

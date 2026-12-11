@@ -27,8 +27,6 @@
 // own
 #include "Decoration.h"
 #include "DrawHelper.h"
-#include "TilingPopup.h"
-#include "TilingController.h"
 #include "WindowState.h"
 #include "AppMenuButtonGroup.h"
 #include "BoxShadowHelper.h"
@@ -225,119 +223,11 @@ Decoration::~Decoration()
     }
 }
 
-bool Decoration::isTilingPopupVisible() const
-{
-    return m_tilingPopupOpening || (m_tilingPopup && m_tilingPopup->isVisible());
-}
-
 NavigableMenu *Decoration::createNavigableMenu(QWidget *parent)
 {
     auto *menu = new NavigableMenu(this, parent);
     connect(this, &Decoration::menuPaletteSettingsChanged, menu, &NavigableMenu::updateMenuPalette);
     return menu;
-}
-
-bool Decoration::showTilingPopup(const QRectF &anchor, bool fromHover)
-{
-    if (!m_internalSettings || !(fromHover ? m_internalSettings->tilingPopupHoverEnabled() : m_internalSettings->longPressEnabled())) return false;
-    const bool scriptAvailable = tilingScriptAvailable();
-    if (scriptAvailable && !canTileWindow(this)) return false;
-    if (isTilingPopupVisible()) return true;
-    m_tilingPopupHoverMonitor.stop();
-    m_tilingPopupOutsideTime.invalidate();
-    if (fromHover) {
-        m_tilingPopupHoverMonitor.disconnect(this);
-        m_tilingPopupHoverMonitor.setInterval(50);
-        // Popup grabs can clear the button hover state. Check the actual cursor
-        // position so crossing from the button to the menu does not close it.
-        connect(&m_tilingPopupHoverMonitor, &QTimer::timeout, this, [this, anchor] {
-            const auto cursor = QCursor::pos();
-            const auto origin = parent()->property("frameGeometry").toRectF().topLeft();
-            const bool inside = anchor.translated(origin).contains(cursor) ||
-                (m_tilingPopup && m_tilingPopup->isVisible() && m_tilingPopup->frameGeometry().contains(cursor));
-            if (!m_internalSettings->tilingPopupHoverEnabled()) {
-                closeTilingPopup();
-            } else if (inside || QApplication::mouseButtons() != Qt::NoButton) {
-                m_tilingPopupOutsideTime.invalidate();
-            } else if (!m_tilingPopupOutsideTime.isValid()) {
-                m_tilingPopupOutsideTime.start();
-            } else if (m_tilingPopupOutsideTime.elapsed() >= 500) {
-                closeTilingPopup();
-            }
-        });
-        m_tilingPopupHoverMonitor.start();
-    }
-    // Pin the button before opening the popup and before
-    // forceUnpress() can temporarily clear the physical hover state.
-    m_tilingPopupOpening = true;
-    Q_EMIT tilingPopupVisibilityChanged(true);
-    CustomTilingLayout layout;
-    const bool available = scriptAvailable && fetchTilingLayout(this, layout);
-    m_tilingPopupOpening = false;
-    if (!available) {
-        m_tilingPopupHoverMonitor.stop();
-        const QString message = i18nd("materialdecoration", "Enable the Material Tiling Popup script in System Settings > Window Management > KWin Scripts.");
-        Q_EMIT tilingPopupUnavailable(message);
-        Q_EMIT tilingPopupVisibilityChanged(false);
-        QToolTip::showText(QCursor::pos(), message);
-        return true;
-    }
-    if (!m_tilingPopup) {
-        m_tilingPopup = std::make_unique<TilingPopup>();
-        const auto updatePalette = [this] {
-            m_tilingPopup->setPalette(m_internalSettings->menusFollowDecorationColors() ? window()->palette() : QPalette());
-        };
-        connect(window(), &KDecoration3::DecoratedWindow::paletteChanged, m_tilingPopup.get(), updatePalette);
-        connect(this, &Decoration::menuPaletteSettingsChanged, m_tilingPopup.get(), updatePalette);
-        connect(m_tilingPopup.get(), &QMenu::aboutToShow, this, [this] { Q_EMIT tilingPopupVisibilityChanged(true); });
-        connect(m_tilingPopup.get(), &QMenu::aboutToHide, this, [this] {
-            m_tilingPopupHoverMonitor.stop();
-            Q_EMIT tilingPopupVisibilityChanged(false);
-        });
-        connect(m_tilingPopup.get(), &TilingPopup::keyboardNavigationStarted, this, [this] {
-            m_tilingPopupHoverMonitor.stop();
-        });
-        connect(m_tilingPopup.get(), &TilingPopup::customZoneSelected, this, [this](const QString &id) {
-            QTimer::singleShot(0, this, [this, id] {
-                if (!tileCustomWindow(this, id)) QToolTip::showText(QCursor::pos(), i18nd("materialdecoration", "The custom tile is unavailable. Open the popup again."));
-            });
-        });
-        connect(m_tilingPopup.get(), &TilingPopup::rectSelected, this, [this](const QRectF &zone) {
-            QTimer::singleShot(0, this, [this, zone] {
-                if (!mouseTilerAvailable()) {
-                    QToolTip::showText(QCursor::pos(), i18nd("materialdecoration", "Enable the Mouse Tiler script in System Settings > Window Management > KWin Scripts to use this zone."));
-                } else if (!tileWindowRect(this, zone)) {
-                    QToolTip::showText(QCursor::pos(), i18nd("materialdecoration", "Mouse Tiler could not place the window in this zone."));
-                }
-            });
-        });
-        connect(m_tilingPopup.get(), &TilingPopup::zoneSelected, this, [this](Qt::Edges edges) {
-            // Defer the geometry change until the menu has released its grab.
-            QTimer::singleShot(0, this, [this, edges] { tileWindow(this, edges); });
-        });
-    }
-    m_tilingPopup->setLayouts(m_internalSettings->tilingLayouts(), m_internalSettings->tilingLayoutColumns());
-    m_tilingPopup->setCustomLayout(layout);
-    m_tilingPopup->setZoneCornerRadius(m_internalSettings->cornerRadius());
-    m_tilingPopup->setSquareCornersTiled(m_internalSettings->squareCornersTiled());
-    m_tilingPopup->setAnimationSettings(animationsEnabled(), animationsDuration());
-    m_tilingPopup->setPalette(m_internalSettings->menusFollowDecorationColors() ? window()->palette() : QPalette());
-    KDecoration3::Positioner positioner;
-    positioner.setAnchorRect(anchor);
-    popup(positioner, m_tilingPopup.get());
-    return true;
-}
-
-void Decoration::closeTilingPopup()
-{
-    m_tilingPopupHoverMonitor.stop();
-    if (!isTilingPopupVisible()) return;
-    m_tilingPopupOpening = false;
-    if (m_tilingPopup && m_tilingPopup->isVisible()) {
-        m_tilingPopup->hide();
-    } else {
-        Q_EMIT tilingPopupVisibilityChanged(false);
-    }
 }
 
 void Decoration::setupMenu()
@@ -449,13 +339,6 @@ bool Decoration::init()
             this, &Decoration::updateResizeBorders);
     connect(decoratedClient, &KDecoration3::DecoratedWindow::maximizeableChanged,
             this, &Decoration::updateResizeBorders);
-
-    connect(decoratedClient, &KDecoration3::DecoratedWindow::resizeableChanged, this, [this](bool resizeable) {
-        if (!resizeable) closeTilingPopup();
-    });
-    connect(decoratedClient, &KDecoration3::DecoratedWindow::maximizeableChanged, this, [this](bool maximizeable) {
-        if (!maximizeable) closeTilingPopup();
-    });
 
     // KWin can start an interactive move while the button is still held
     // stationary. Cancel button actions on an actual step, without depending
@@ -627,11 +510,6 @@ void Decoration::applySettings()
                          m_internalSettings->rememberWindowScreen(), m_internalSettings->rememberWindowDesktop(),
                          m_internalSettings->resizeOtherTiledWindows(), m_internalSettings->useKWinPlacementForAdditionalWindows(),
                          m_internalSettings->restoreWindowTiling());
-    if (m_tilingPopup) {
-        m_tilingPopup->setZoneCornerRadius(m_internalSettings->cornerRadius());
-        m_tilingPopup->setSquareCornersTiled(m_internalSettings->squareCornersTiled());
-        m_tilingPopup->setAnimationSettings(animationsEnabled(), animationsDuration());
-    }
     m_bottomCornersFlag = m_internalSettings->bottomCornerRadiusFlag();
 
     if (m_menuButtons) {
@@ -661,7 +539,6 @@ void Decoration::reconfigure()
 
 void Decoration::mousePressEvent(QMouseEvent *event)
 {
-    if (m_tilingPopupHoverMonitor.isActive()) closeTilingPopup();
     KDecoration3::Decoration::mousePressEvent(event);
 
     const QPoint pos = event->position().toPoint();
@@ -1455,7 +1332,6 @@ void Decoration::unPressAllButtons()
 void Decoration::cancelButtonActionsForDrag()
 {
     resetDragMove();
-    closeTilingPopup();
     unPressAllButtons();
 }
 

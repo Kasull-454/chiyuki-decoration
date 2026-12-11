@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "TilingController.h"
+#include "WindowStateScript.h"
 #include "DecorationTestBackend.h"
 #include <KDecoration3/Decoration>
 #include <QDBusConnection>
@@ -25,7 +25,7 @@ public:
     Q_INVOKABLE void destroyDecoration() { delete decoration.data(); }
 };
 
-class TilingControllerTest : public QObject {
+class WindowStateScriptTest : public QObject {
     Q_OBJECT
     std::unique_ptr<QObject> scripting;
     QJSEngine *engine = nullptr;
@@ -42,7 +42,7 @@ private slots:
         auto *unrelated = new QJSEngine(scripting.get());
         unrelated->evaluate("var materialTiling = null;");
         engine = new QJSEngine(scripting.get());
-        evaluate("var requests = [], layout = []; function materialTiling(window, request) { ownerName = window.objectName; requests.push(request); return request.operation === 'layout' ? layout : true; }");
+        evaluate("var materialTiling = undefined;");
         window.setObjectName("target-window");
         window.setProperty("internalId", QUuid::createUuid());
         window.setProperty("specialWindow", false);
@@ -51,72 +51,14 @@ private slots:
         QDBusConnection::sessionBus().unregisterObject("/Scripting");
         scripting.reset();
     }
-    void identifiesOwnerAndRejectsInvalidTargets() {
+    void handlesMissingScripting() {
         TestDecoration valid(&window, &bridge);
-        QVERIFY(Material::tilingScriptAvailable());
-        QVERIFY(Material::canTileWindow(&valid));
-        QVERIFY(!Material::canTileWindow(nullptr));
-        MaterialTest::Bridge unknownBridge;
-        TestDecoration unknown(nullptr, &unknownBridge);
-        QVERIFY(!Material::canTileWindow(&unknown));
-        QVERIFY(!Material::tileWindow(&valid, Qt::LeftEdge | Qt::RightEdge));
-        QVERIFY(!Material::tileWindow(&unknown, Qt::LeftEdge));
-        bridge.client->setResizeable(false);
-        QVERIFY(!Material::tileWindow(&valid, Qt::LeftEdge));
-        bridge.client->setResizeable(true);
-        window.setProperty("specialWindow", true);
-        QVERIFY(!Material::tileWindow(&valid, Qt::LeftEdge));
-        window.setProperty("specialWindow", false);
-        QVERIFY(!Material::tileCustomWindow(&valid, {}));
-        QCOMPARE(engine->evaluate("requests.length").toInt(), 0);
-    }
-    void returnsTilingResultsImmediately() {
-        TestDecoration valid(&window, &bridge);
-        for (int i = 0; i < 12; ++i) QVERIFY(Material::tileWindow(&valid, Qt::LeftEdge));
-        QCOMPARE(engine->evaluate("requests.length").toInt(), 12);
-        QCOMPARE(engine->evaluate("requests[0].edges").toInt(), 2);
-        QCOMPARE(engine->globalObject().property("ownerName").toString(), "target-window");
-        QVERIFY(Material::tileCustomWindow(&valid, "snapshot:0"));
-        QCOMPARE(engine->evaluate("requests[12].tileId").toString(), "snapshot:0");
-        evaluate("materialTiling = function() { return false; };");
-        QVERIFY(!Material::tileWindow(&valid, Qt::RightEdge));
-        evaluate("materialTiling = function() { throw new Error('layout changed'); };");
-        QVERIFY(!Material::tileCustomWindow(&valid, "stale:0"));
-        evaluate("materialTiling = function() { return 'true'; };");
-        QVERIFY(!Material::tileWindow(&valid, Qt::RightEdge));
-    }
-    void validatesLayoutWithoutPartialResults() {
-        TestDecoration valid(&window, &bridge);
-        Material::CustomTilingLayout layout;
-        evaluate(R"(layout = [{"id":"snapshot:0","x":0,"y":0,"width":0.4,"height":1}];)");
-        QVERIFY(Material::fetchTilingLayout(&valid, layout));
-        QCOMPARE(layout.size(), 1);
-        QCOMPARE(layout[0].rect, QRectF(0, 0, 0.4, 1));
-        QCOMPARE(layout[0].id, "snapshot:0");
-        for (const auto &value : {QStringLiteral("null"), QStringLiteral("{}"),
-             QStringLiteral(R"([{"id":"missing","width":0.5,"height":1}])"),
-             QStringLiteral(R"([{"id":"bad","x":0,"y":0,"width":2,"height":1}])"),
-             QStringLiteral(R"([{"id":"same","x":0,"y":0,"width":0.5,"height":1},{"id":"same","x":0.5,"y":0,"width":0.5,"height":1}])")}) {
-            evaluate("layout = " + value + ";");
-            QVERIFY(!Material::fetchTilingLayout(&valid, layout));
-            QVERIFY(layout.isEmpty());
-        }
-        evaluate("layout = [];");
-        QVERIFY(Material::fetchTilingLayout(&valid, layout));
-        QVERIFY(layout.isEmpty());
-    }
-    void handlesMissingAndReloadedScript() {
-        TestDecoration valid(&window, &bridge);
-        evaluate("materialTiling = undefined;");
-        QVERIFY(!Material::tilingScriptAvailable());
-        QVERIFY(!Material::tileWindow(&valid, Qt::LeftEdge));
-        Material::CustomTilingLayout layout;
-        QVERIFY(!Material::fetchTilingLayout(&valid, layout));
-        evaluate("materialTiling = function() { return true; };");
-        QVERIFY(Material::tileWindow(&valid, Qt::LeftEdge));
+        const QVariantMap state{{"version", 3}};
+        evaluate("function materialRestoreWindowState() { return true; }");
+        QCOMPARE(Material::restoreWindowStateImmediately(&valid, state), Material::WindowRestoreResult::Succeeded);
         QDBusConnection::sessionBus().unregisterObject("/Scripting");
-        QVERIFY(!Material::tilingScriptAvailable());
-        QVERIFY(!Material::tileWindow(&valid, Qt::LeftEdge));
+        QCOMPARE(Material::restoreWindowStateImmediately(&valid, state), Material::WindowRestoreResult::Unavailable);
+        QVERIFY(!Material::windowStateWorkspace());
     }
     void matchesSavedWindowStateWithoutRestoring() {
         TestDecoration valid(&window, &bridge);
@@ -161,15 +103,15 @@ private slots:
         }
         bridge.client->setResizeable(true);
     }
-    void toleratesDecorationDestructionDuringTiling() {
+    void toleratesDecorationDestructionDuringRestore() {
         DecorationDestroyer destroyer;
         destroyer.decoration = new TestDecoration(&window, &bridge);
         QJSEngine::setObjectOwnership(&destroyer, QJSEngine::CppOwnership);
         engine->globalObject().setProperty("destroyer", engine->newQObject(&destroyer));
-        evaluate("materialTiling = function() { destroyer.destroyDecoration(); return true; };");
-        QVERIFY(Material::tileWindow(destroyer.decoration, Qt::LeftEdge));
+        evaluate("function materialRestoreWindowState() { destroyer.destroyDecoration(); return true; }");
+        QCOMPARE(Material::restoreWindowStateImmediately(destroyer.decoration, {{"version", 3}}), Material::WindowRestoreResult::Succeeded);
         QVERIFY(destroyer.decoration.isNull());
     }
 };
-QTEST_MAIN(TilingControllerTest)
-#include "TilingControllerTest.moc"
+QTEST_MAIN(WindowStateScriptTest)
+#include "WindowStateScriptTest.moc"

@@ -33,8 +33,6 @@ void copyInternalSettings(const InternalSettingsPtr &src, const InternalSettings
     dst->setButtonIconStyle(src->buttonIconStyle());
     dst->setForceColorizeSystemIcons(src->forceColorizeSystemIcons());
     dst->setTitleBarStyle(src->titleBarStyle());
-    dst->setTilingLayouts(src->tilingLayouts());
-    dst->setTilingLayoutColumns(src->tilingLayoutColumns());
     dst->setActiveOpacity(src->activeOpacity());
     dst->setInactiveOpacity(src->inactiveOpacity());
     dst->setCornerRadius(src->cornerRadius());

@@ -34,13 +34,6 @@ target_link_libraries(menumnemonics_test PRIVATE Qt6::Widgets Qt6::Test KF6::Wid
 add_test(NAME menumnemonics COMMAND menumnemonics_test)
 set_tests_properties(menumnemonics PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-add_executable(tilingpopup_test TilingPopupTest.cc ../src/TilingPopup.cc ../src/TilingZoneButton.cc ../src/DrawHelper.cc ../src/TilingLayoutParser.cc)
-set_target_properties(tilingpopup_test PROPERTIES AUTOMOC ON)
-target_include_directories(tilingpopup_test PRIVATE ../src)
-target_link_libraries(tilingpopup_test PRIVATE Qt6::Widgets Qt6::Test KF6::I18n)
-add_test(NAME tilingpopup COMMAND tilingpopup_test)
-set_tests_properties(tilingpopup PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-
 find_program(DBUS_RUN_SESSION dbus-run-session)
 if(DBUS_RUN_SESSION)
     add_executable(navigablemenu_test NavigableMenuTest.cc ../src/NavigableMenu.cc
@@ -122,13 +115,13 @@ if(DBUS_RUN_SESSION)
     target_link_libraries(longpressaction_test PRIVATE Qt6::Test Qt6::DBus)
     add_test(NAME longpressaction COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:longpressaction_test>)
 
-    add_executable(tilingcontroller_test TilingControllerTest.cc ../src/TilingController.cc)
-    set_target_properties(tilingcontroller_test PROPERTIES AUTOMOC ON)
-    target_include_directories(tilingcontroller_test PRIVATE ../src)
-    target_link_libraries(tilingcontroller_test PRIVATE Qt6::Widgets Qt6::Test Qt6::DBus Qt6::Qml
+    add_executable(windowstatescript_test WindowStateScriptTest.cc ../src/WindowStateScript.cc)
+    set_target_properties(windowstatescript_test PROPERTIES AUTOMOC ON)
+    target_include_directories(windowstatescript_test PRIVATE ../src)
+    target_link_libraries(windowstatescript_test PRIVATE Qt6::Widgets Qt6::Test Qt6::DBus Qt6::Qml
         KDecoration3::KDecoration KDecoration3::KDecoration3Private)
-    add_test(NAME tilingcontroller COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tilingcontroller_test>)
-    set_tests_properties(tilingcontroller PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+    add_test(NAME windowstatescript COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:windowstatescript_test>)
+    set_tests_properties(windowstatescript PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
 
     find_package(KF6WindowSystem REQUIRED)
     add_executable(windowstate_test WindowStateTest.cc ../src/WindowState.cc ../src/WindowStateScope.cc)
@@ -142,5 +135,5 @@ endif()
 
 find_program(NODE_EXECUTABLE node)
 if(NODE_EXECUTABLE)
-    add_test(NAME tilingscript COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/TilingScriptTest.js)
+    add_test(NAME kwinscript COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/TilingScriptTest.js)
 endif()

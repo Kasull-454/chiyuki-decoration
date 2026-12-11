@@ -88,10 +88,8 @@ set (decoration_SRCS
     SearchButton.cc
     TextButton.cc
     DrawHelper.cc
-    TilingPopup.cc
-    TilingZoneButton.cc
     LongPressAction.cc
-    TilingController.cc
+    WindowStateScript.cc
     WindowState.cc
     WindowStateScope.cc
     plugin.cc
@@ -154,7 +152,6 @@ target_link_libraries (mygoterialdecoration
 set(core_SRCS
     ExceptionList.cc
     SettingsProvider.cc
-    TilingLayoutParser.cc
 )
 kconfig_add_kcfg_files(core_SRCS InternalSettings.kcfgc)
 add_library(materialdecoration_core STATIC ${core_SRCS})

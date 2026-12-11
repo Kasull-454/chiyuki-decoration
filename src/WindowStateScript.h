@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Calls into the companion KWin script that saves and restores window state.
 #pragma once
-
-#include <QRectF>
-#include "CustomTilingLayout.h"
-#include <Qt>
 #include <QVariantMap>
 class QObject;
 
@@ -14,16 +11,8 @@ class Decoration;
 namespace Material
 {
 QObject *windowStateWorkspace();
-bool canTileWindow(KDecoration3::Decoration *decoration);
 enum class WindowRestoreResult { Unavailable, Failed, Succeeded };
 WindowRestoreResult restoreWindowStateImmediately(KDecoration3::Decoration *decoration, const QVariantMap &state);
 WindowRestoreResult prepareWindowStateImmediately(KDecoration3::Decoration *decoration, const QVariantMap &state);
 WindowRestoreResult matchesSavedWindowState(KDecoration3::Decoration *decoration, const QVariantMap &state);
-bool tilingScriptAvailable();
-bool fetchTilingLayout(KDecoration3::Decoration *decoration, CustomTilingLayout &layout);
-bool tileWindow(KDecoration3::Decoration *decoration, Qt::Edges edges);
-// Free zones are placed by the MouseTiler KWin script (required).
-bool mouseTilerAvailable();
-bool tileWindowRect(KDecoration3::Decoration *decoration, const QRectF &zone);
-bool tileCustomWindow(KDecoration3::Decoration *decoration, const QString &tileId);
 }
