@@ -43,7 +43,7 @@ MaterialDecorationKCM::MaterialDecorationKCM(QObject *parent, const KPluginMetaD
 
     // Populate combo boxes
     m_ui->kcfg_ControlSize->addItems({i18n("S (80%)"), i18n("M (100%)"), i18n("L (125%)"), i18n("XL (150%)")});
-    m_ui->kcfg_ButtonIconStyle->addItems({i18n("MyGo"), i18n("System icon theme")});
+    m_ui->kcfg_ButtonIconStyle->addItems({i18n("MyGo"), i18n("System icon theme"), i18n("Chiyuki (Maui)")});
     m_ui->kcfg_TitleBarStyle->addItems({i18n("Material (opacity below)"), i18n("Breeze NG (Soft, Glass or Aurora)")});
     m_ui->kcfg_TitleAlignment->addItems({i18n("Left"),
                                          i18n("Center"),

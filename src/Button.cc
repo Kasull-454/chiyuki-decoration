@@ -43,6 +43,7 @@
 #include "TextButton.h"
 #include "MyGoIcons.h"
 #include "ThemeIcons.h"
+#include "ChiyukiIcons.h"
 
 // KDecoration
 #include <KDecoration3/DecoratedWindow>
@@ -451,6 +452,27 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
             const qreal devicePixelRatio = localToPhysicalScale > 0.0 ? localToPhysicalScale : snapper.dpr();
             if (ThemeIcons::paint(painter, themeIconRect, devicePixelRatio, type(), isChecked(),
                                   myGoForegroundColor(), settings->forceColorizeSystemIcons())) {
+                painter->restore();
+                return;
+            }
+        }
+
+        // Chiyuki glyphs from the Maui CSD theme: 24x24 grid, 2.4 stroke, same
+        // size and colour as the MyGo glyphs. Other buttons fall back to MyGo.
+        if (!m_isGtkButton && settings && settings->buttonIconStyle() == InternalSettings::IconStyleChiyuki) {
+            painter->save();
+            painter->translate(centerSnapped);
+            painter->scale(iconLogicalSize / ChiyukiIcons::GridSize, iconLogicalSize / ChiyukiIcons::GridSize);
+            painter->translate(-ChiyukiIcons::GridSize / 2, -ChiyukiIcons::GridSize / 2);
+            QPen chiyukiPen(myGoForegroundColor());
+            chiyukiPen.setCapStyle(Qt::RoundCap);
+            chiyukiPen.setJoinStyle(Qt::RoundJoin);
+            chiyukiPen.setWidthF(ChiyukiIcons::StrokeWidth);
+            painter->setPen(chiyukiPen);
+            painter->setBrush(Qt::NoBrush);
+            const bool painted = ChiyukiIcons::paint(type(), painter, isChecked());
+            painter->restore();
+            if (painted) {
                 painter->restore();
                 return;
             }

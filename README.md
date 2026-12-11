@@ -19,6 +19,11 @@ barra del titolo.
   glifi su griglia 16×16, tratto 1,35 con estremi arrotondati. Gli altri pulsanti di KWin
   (tieni sotto, su tutti i desktop, arrotola, aiuto, menu dell'app, escludi dalla cattura) sono
   disegnati con lo stesso stile.
+- **Glifi Chiyuki** (facoltativo). Lo stile di icone *Chiyuki (Maui)* usa i glifi del tema CSD
+  Maui Chiyuki (griglia 24×24, tratto 2,4), disegnati con lo stesso linguaggio anche per gli altri
+  pulsanti. Vengono dalla prima versione di questo fork, conservata nel ramo
+  [`archive/chiyuki-klassy`](https://github.com/Kasull-454/chiyuki-decoration/tree/archive/chiyuki-klassy)
+  insieme alle sue regolazioni in pixel stile Klassy, non più mantenute.
 - **Icone dal tema** (facoltativo, come in Klassy). Al posto dei glifi MyGo i pulsanti possono
   usare le icone del tema di sistema (`window-close`, `window-maximize`, `window-pin`… nella
   versione `-symbolic` se c'è), alla stessa dimensione e con il colore del testo; un'opzione

@@ -98,7 +98,8 @@ and Close keeps the same gap from the top and right edges.</string>
          <property name="toolTip">
           <string>MyGo draws the buttons' own glyphs. System icon theme uses the theme's
 window-close, window-maximize, window-pin... icons (the -symbolic ones when available);
-a button whose icon the theme lacks keeps its MyGo glyph.</string>
+a button whose icon the theme lacks keeps its MyGo glyph.
+Chiyuki (Maui) draws the glyphs of the Chiyuki Maui CSD theme (24 px grid, 2.4 stroke).</string>
          </property>
         </widget>
        </item>

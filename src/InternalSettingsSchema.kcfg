@@ -25,11 +25,13 @@
             <default>ControlMedium</default>
         </entry>
 
-        <!-- Button icons: the MyGo glyphs or the system icon theme's window-* icons (as Klassy) -->
+        <!-- Button icons: the MyGo glyphs, the system icon theme's window-* icons (as Klassy)
+             or the Chiyuki glyphs from the Maui CSD theme -->
         <entry name="ButtonIconStyle" type="Enum">
             <choices>
                 <choice name="IconStyleMyGo" />
                 <choice name="IconStyleSystemTheme" />
+                <choice name="IconStyleChiyuki" />
             </choices>
             <default>IconStyleMyGo</default>
         </entry>
