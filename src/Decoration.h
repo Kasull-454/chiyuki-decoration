@@ -111,7 +111,6 @@ private:
     bool isRightEdge() const;
     bool isTopEdge() const;
     bool isBottomEdge() const;
-    bool isTiled() const;
 
     bool leftBorderVisible() const;
     bool rightBorderVisible() const;

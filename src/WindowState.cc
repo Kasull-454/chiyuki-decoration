@@ -258,14 +258,12 @@ bool snapshotWindowStates(const QString &scope, const QVariantMap &outputOrigins
 class WindowStateController : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(bool resizeOtherTiledWindows READ resizeOtherTiledWindows)
 public:
-    bool resizeOtherTiledWindows() const { return m_resizeOtherTiledWindows; }
-    explicit WindowStateController(KDecoration3::Decoration *decoration, bool rememberScreen, bool rememberDesktop, bool resizeOtherTiledWindows,
-        bool useKWinPlacementForAdditionalWindows, bool restoreWindowTiling)
+    explicit WindowStateController(KDecoration3::Decoration *decoration, bool rememberScreen, bool rememberDesktop,
+        bool useKWinPlacementForAdditionalWindows)
         : QObject(decoration->parent()), m_window(decoration->parent()), m_decoration(decoration), m_enabled(true)
-        , m_rememberScreen(rememberScreen), m_rememberDesktop(rememberDesktop), m_resizeOtherTiledWindows(resizeOtherTiledWindows)
-        , m_useKWinPlacementForAdditionalWindows(useKWinPlacementForAdditionalWindows), m_restoreWindowTiling(restoreWindowTiling)
+        , m_rememberScreen(rememberScreen), m_rememberDesktop(rememberDesktop)
+        , m_useKWinPlacementForAdditionalWindows(useKWinPlacementForAdditionalWindows)
     {
         // Read synchronously on closed(), before KWin releases the window.
         connect(m_window, SIGNAL(closed()), this, SLOT(save()), Qt::DirectConnection);
@@ -349,7 +347,6 @@ public:
                 if (!tile.isEmpty()) {
                     const auto match = matchesSavedWindowState(decoration, saved);
                     if (match == WindowRestoreResult::Succeeded) {
-                        if (tile.value("kind") == QLatin1String("quick")) m_customQuickTile = tile;
                         m_normalSize = tile.value("normalSize").toMap();
                     } else if (match == WindowRestoreResult::Unavailable) m_saveAllowed.insert(currentScope, false);
                 }
@@ -358,8 +355,8 @@ public:
         }
         prepare();
     }
-    void configure(KDecoration3::Decoration *decoration, bool enabled, bool rememberScreen, bool rememberDesktop, bool resizeOtherTiledWindows,
-        bool useKWinPlacementForAdditionalWindows, bool restoreWindowTiling)
+    void configure(KDecoration3::Decoration *decoration, bool enabled, bool rememberScreen, bool rememberDesktop,
+        bool useKWinPlacementForAdditionalWindows)
     {
         m_decoration = decoration;
         if (!enabled && m_restoreStarted) save();
@@ -367,9 +364,7 @@ public:
         if (!enabled) Q_EMIT restorationStopped();
         m_rememberScreen = rememberScreen;
         m_rememberDesktop = rememberDesktop;
-        m_resizeOtherTiledWindows = resizeOtherTiledWindows;
         m_useKWinPlacementForAdditionalWindows = useKWinPlacementForAdditionalWindows;
-        m_restoreWindowTiling = restoreWindowTiling;
         if (enabled && !m_restoreStarted && !m_restoreCancelled && applyKWinPlacementForAdditionalWindow()) return;
         if (!enabled || !rememberDesktop) m_prepareRetryTimer.stop();
         if ((!enabled || !rememberDesktop) && !m_restoreStarted) undoPreparation();
@@ -436,9 +431,7 @@ private slots:
     void updateTile()
     {
         if (m_window->property("deleted").toBool()) return;
-        const auto tile = windowTile(m_window);
-        if (!m_restoring && tile.value("edges") != m_lastTile.value("edges")) m_customQuickTile.clear();
-        m_lastTile = tile;
+        m_lastTile = windowTile(m_window);
     }
     void requestedTileChanged()
     {
@@ -491,12 +484,6 @@ private slots:
     }
     void startUserInteraction()
     {
-        // Tile changes are synchronous; client buffers can arrive after release.
-        auto *tile = m_window->property("tile").value<QObject *>();
-        m_resizeEdges = m_window->property("resize").toBool() ? windowTile(m_window).value("edges").toInt() : 0;
-        m_tileResized = false;
-        if (m_resizeEdges && tile) m_resizeConnection = connect(tile, SIGNAL(relativeGeometryChanged()),
-            this, SLOT(markTileResized()), Qt::DirectConnection);
         m_restoreCancelled = true;
         Q_EMIT restorationStopped();
         if (m_enabled) m_saveAllowed.insert(WindowStateScope::self()->current(), true);
@@ -504,14 +491,10 @@ private slots:
         m_prepareRetryTimer.stop();
         releaseVisibilityGuard();
     }
-    void markTileResized() { m_tileResized = true; }
     void finishUserInteraction()
     {
-        disconnect(m_resizeConnection);
+        // Tile changes are synchronous; keep the close fallback current.
         updateTile();
-        if (m_enabled && m_tileResized && m_resizeEdges == m_lastTile.value("edges").toInt()) m_customQuickTile = m_lastTile;
-        m_resizeEdges = 0;
-        m_tileResized = false;
     }
     void restore()
     {
@@ -545,8 +528,6 @@ private slots:
         if (result == WindowRestoreResult::Succeeded) {
             m_saveAllowed.insert(m_stateScope, true);
             updateTile();
-            const auto tile = state.value("tile").toMap();
-            m_customQuickTile = m_restoreWindowTiling && tile.value("kind") == QLatin1String("quick") ? tile : QVariantMap();
         } else if (result == WindowRestoreResult::Unavailable) retry();
     }
 
@@ -599,7 +580,8 @@ private:
     QVariantMap restorationRequest(QVariantMap state)
     {
         // Policy belongs to the current settings, never to the persisted state.
-        state.insert("restoreWindowTiling", m_restoreWindowTiling);
+        // Windows always reopen floating: a saved tile only provides the normal size.
+        state.insert("restoreWindowTiling", false);
         state.insert("rememberScreen", m_rememberScreen);
         state.insert("rememberDesktop", m_rememberDesktop);
         state.insert("restoreContext", QVariant::fromValue<QObject *>(this));
@@ -692,11 +674,7 @@ private:
         if (!state.contains("tile") && !m_lastTile.isEmpty()) state.insert("tile", m_lastTile);
         if (state.contains("tile")) {
             auto tile = state.value("tile").toMap();
-            if (tile.value("kind") == QLatin1String("quick")) {
-                tile.remove("region");
-                if (tile.value("edges") == m_customQuickTile.value("edges") && m_customQuickTile.contains("region"))
-                    tile.insert("region", m_customQuickTile.value("region"));
-            }
+            if (tile.value("kind") == QLatin1String("quick")) tile.remove("region");
             if (validSize(m_normalSize)) tile.insert("normalSize", m_normalSize);
             state.insert("tile", tile);
         }
@@ -720,9 +698,7 @@ private:
     bool m_enabled;
     bool m_rememberScreen;
     bool m_rememberDesktop;
-    bool m_resizeOtherTiledWindows;
     bool m_useKWinPlacementForAdditionalWindows;
-    bool m_restoreWindowTiling;
     bool m_restoreStarted = false;
     bool m_keepKWinPlacement = false;
     // New states are writable; existing ones need a successful restore or a user move.
@@ -742,10 +718,6 @@ private:
     QString m_stateKey;
     QVariantMap m_state;
     QVariantMap m_lastTile;
-    QVariantMap m_customQuickTile;
-    QMetaObject::Connection m_resizeConnection;
-    int m_resizeEdges = 0;
-    bool m_tileResized = false;
     QVariantMap m_normalSize;
     QTimer m_normalSizeTimer;
     bool m_requestedTiled = false;
@@ -755,8 +727,8 @@ private:
     int m_attempts = 0;
 };
 
-void configureWindowState(KDecoration3::Decoration *decoration, bool enabled, bool rememberScreen, bool rememberDesktop, bool resizeOtherTiledWindows,
-        bool useKWinPlacementForAdditionalWindows, bool restoreWindowTiling)
+void configureWindowState(KDecoration3::Decoration *decoration, bool enabled, bool rememberScreen, bool rememberDesktop,
+        bool useKWinPlacementForAdditionalWindows)
 {
     if (KWindowSystem::isPlatformX11()) return;
     auto *window = decoration->parent();
@@ -764,7 +736,7 @@ void configureWindowState(KDecoration3::Decoration *decoration, bool enabled, bo
     auto *controller = window->findChild<WindowStateController *>(QString(), Qt::FindDirectChildrenOnly);
     if (!enabled) {
         if (controller) {
-            controller->configure(decoration, false, rememberScreen, rememberDesktop, resizeOtherTiledWindows, useKWinPlacementForAdditionalWindows, restoreWindowTiling);
+            controller->configure(decoration, false, rememberScreen, rememberDesktop, useKWinPlacementForAdditionalWindows);
             delete controller;
         }
         return;
@@ -773,11 +745,11 @@ void configureWindowState(KDecoration3::Decoration *decoration, bool enabled, bo
     if (!window->inherits("KWin::WaylandWindow") || !window->property("normalWindow").toBool()
         || window->property("transient").toBool()) return;
     if (controller) {
-        controller->configure(decoration, true, rememberScreen, rememberDesktop, resizeOtherTiledWindows, useKWinPlacementForAdditionalWindows, restoreWindowTiling);
+        controller->configure(decoration, true, rememberScreen, rememberDesktop, useKWinPlacementForAdditionalWindows);
     } else {
         // Owned by the KWin window, so fullscreen/decoration removal cannot lose
         // the close handler. Normal sizes are tracked in memory, never polled.
-        new WindowStateController(decoration, rememberScreen, rememberDesktop, resizeOtherTiledWindows, useKWinPlacementForAdditionalWindows, restoreWindowTiling);
+        new WindowStateController(decoration, rememberScreen, rememberDesktop, useKWinPlacementForAdditionalWindows);
     }
 }
 }

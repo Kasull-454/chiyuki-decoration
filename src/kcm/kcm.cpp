@@ -142,7 +142,6 @@ void MaterialDecorationKCM::setupConnections()
     connect(m_ui->kcfg_AnimationsDuration, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_BottomCorners, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_MenusFollowDecorationColors, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
-    connect(m_ui->kcfg_SquareCornersTiled, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_HideCaptionWhenLimitedSpace, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_HideCaptionWhenLimitedSpace, &QCheckBox::toggled, m_ui->kcfg_MinWidthForCaption, &QWidget::setEnabled);
     connect(m_ui->kcfg_HideCaptionWhenLimitedSpace, &QCheckBox::toggled, m_ui->label_minWidthForCaption, &QWidget::setEnabled);
@@ -158,8 +157,6 @@ void MaterialDecorationKCM::setupConnections()
     connect(m_ui->kcfg_RememberWindowState, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateWindowManagementAvailability);
     connect(m_ui->kcfg_RememberWindowScreen, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_RememberWindowDesktop, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
-    connect(m_ui->kcfg_RestoreWindowTiling, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
-    connect(m_ui->kcfg_ResizeOtherTiledWindows, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_UseKWinPlacementForAdditionalWindows, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
 
     connect(Material::SettingsProvider::self(), &Material::SettingsProvider::configChanged, this, &MaterialDecorationKCM::updateWindowManagementAvailability);
@@ -219,7 +216,6 @@ void MaterialDecorationKCM::loadUIFromSettings(const Material::InternalSettings 
     m_ui->kcfg_AnimationsEnabled->setChecked(settings.animationsEnabled());
     m_ui->kcfg_AnimationsDuration->setValue(settings.animationsDuration());
     m_ui->kcfg_BottomCorners->setChecked(settings.bottomCornerRadiusFlag());
-    m_ui->kcfg_SquareCornersTiled->setChecked(settings.squareCornersTiled());
     m_ui->kcfg_MenusFollowDecorationColors->setChecked(settings.menusFollowDecorationColors());
     m_ui->kcfg_OutlineActive->setChecked(settings.outlineActive());
     m_ui->kcfg_HideCaptionWhenLimitedSpace->setChecked(settings.hideCaptionWhenLimitedSpace());
@@ -235,8 +231,6 @@ void MaterialDecorationKCM::loadUIFromSettings(const Material::InternalSettings 
     m_ui->kcfg_RememberWindowState->setChecked(settings.rememberWindowState());
     m_ui->kcfg_RememberWindowScreen->setChecked(settings.rememberWindowScreen());
     m_ui->kcfg_RememberWindowDesktop->setChecked(settings.rememberWindowDesktop());
-    m_ui->kcfg_RestoreWindowTiling->setChecked(settings.restoreWindowTiling());
-    m_ui->kcfg_ResizeOtherTiledWindows->setChecked(settings.resizeOtherTiledWindows());
     m_ui->kcfg_UseKWinPlacementForAdditionalWindows->setChecked(settings.useKWinPlacementForAdditionalWindows());
     updateWindowManagementAvailability();
 }
@@ -287,7 +281,6 @@ void MaterialDecorationKCM::save()
     m_settings->setAnimationsEnabled(m_ui->kcfg_AnimationsEnabled->isChecked());
     m_settings->setAnimationsDuration(m_ui->kcfg_AnimationsDuration->value());
     m_settings->setBottomCornerRadiusFlag(m_ui->kcfg_BottomCorners->isChecked());
-    m_settings->setSquareCornersTiled(m_ui->kcfg_SquareCornersTiled->isChecked());
     m_settings->setMenusFollowDecorationColors(m_ui->kcfg_MenusFollowDecorationColors->isChecked());
     m_settings->setOutlineActive(m_ui->kcfg_OutlineActive->isChecked());
     m_settings->setHideCaptionWhenLimitedSpace(m_ui->kcfg_HideCaptionWhenLimitedSpace->isChecked());
@@ -300,8 +293,6 @@ void MaterialDecorationKCM::save()
     m_settings->setRememberWindowState(m_ui->kcfg_RememberWindowState->isChecked());
     m_settings->setRememberWindowScreen(m_ui->kcfg_RememberWindowScreen->isChecked());
     m_settings->setRememberWindowDesktop(m_ui->kcfg_RememberWindowDesktop->isChecked());
-    m_settings->setRestoreWindowTiling(m_ui->kcfg_RestoreWindowTiling->isChecked());
-    m_settings->setResizeOtherTiledWindows(m_ui->kcfg_ResizeOtherTiledWindows->isChecked());
     m_settings->setUseKWinPlacementForAdditionalWindows(m_ui->kcfg_UseKWinPlacementForAdditionalWindows->isChecked());
 
     m_settings->save();
@@ -368,7 +359,6 @@ bool MaterialDecorationKCM::isChanged() const
     if (m_ui->kcfg_AnimationsEnabled->isChecked() != m_settings->animationsEnabled()) return true;
     if (m_ui->kcfg_AnimationsDuration->value() != m_settings->animationsDuration()) return true;
     if (m_ui->kcfg_BottomCorners->isChecked() != m_settings->bottomCornerRadiusFlag()) return true;
-    if (m_ui->kcfg_SquareCornersTiled->isChecked() != m_settings->squareCornersTiled()) return true;
     if (m_ui->kcfg_MenusFollowDecorationColors->isChecked() != m_settings->menusFollowDecorationColors()) return true;
     if (m_ui->kcfg_OutlineActive->isChecked() != m_settings->outlineActive()) return true;
     if (m_ui->kcfg_HideCaptionWhenLimitedSpace->isChecked() != m_settings->hideCaptionWhenLimitedSpace()) return true;
@@ -379,8 +369,6 @@ bool MaterialDecorationKCM::isChanged() const
     if (m_ui->kcfg_RememberWindowState->isChecked() != m_settings->rememberWindowState()) return true;
     if (m_ui->kcfg_RememberWindowScreen->isChecked() != m_settings->rememberWindowScreen()) return true;
     if (m_ui->kcfg_RememberWindowDesktop->isChecked() != m_settings->rememberWindowDesktop()) return true;
-    if (m_ui->kcfg_RestoreWindowTiling->isChecked() != m_settings->restoreWindowTiling()) return true;
-    if (m_ui->kcfg_ResizeOtherTiledWindows->isChecked() != m_settings->resizeOtherTiledWindows()) return true;
     if (m_ui->kcfg_UseKWinPlacementForAdditionalWindows->isChecked() != m_settings->useKWinPlacementForAdditionalWindows()) return true;
 
     if (m_ui->exceptionsWidget->isChanged()) return true;

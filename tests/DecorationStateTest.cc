@@ -171,7 +171,6 @@ private slots:
         auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto group = config->group(QStringLiteral("Windeco"));
         group.writeEntry("CornerRadius", radius);
-        group.writeEntry("SquareCornersTiled", true);
         group.writeEntry("ShadowSize", 2);
         auto exception = config->group(QStringLiteral("Windeco Exception 0"));
         exception.writeEntry("ExceptionPattern", "Square window");
@@ -193,14 +192,10 @@ private slots:
         QVERIFY(shadow);
         const auto rounded = decoration->currentState()->borderRadius();
         std::shared_ptr<KDecoration3::DecorationShadow> squareShadow;
-        const auto checkSquare = [&](bool screenAttached = false) {
+        const auto checkSquare = [&]() {
             decoration->apply(decoration->nextState()->clone());
             QVERIFY(decoration->currentState()->borderRadius() == KDecoration3::BorderRadius());
             QVERIFY(decoration->shadow());
-            if (screenAttached) {
-                QVERIFY(decoration->shadow() != shadow);
-                return;
-            }
             if (squareShadow) {
                 QCOMPARE(decoration->shadow(), squareShadow);
             } else {
@@ -208,16 +203,14 @@ private slots:
             }
             QCOMPARE(squareShadow == shadow, radius == 0);
         };
-        bridge.client->screenEdges = Qt::LeftEdge | Qt::TopEdge | Qt::BottomEdge;
-        Q_EMIT decoration->window()->adjacentScreenEdgesChanged(bridge.client->screenEdges);
-        checkSquare(true);
-        bridge.client->screenEdges = {};
-        Q_EMIT decoration->window()->adjacentScreenEdgesChanged({});
-        QCOMPARE(decoration->shadow(), shadow);
         bridge.client->maximizedHorizontal = true;
         bridge.client->maximizedVertical = true;
         Q_EMIT decoration->window()->maximizedChanged(true);
-        checkSquare();
+        // Maximized windows have square borders; their shadow is not shown,
+        // so the rounded one may be reused.
+        decoration->apply(decoration->nextState()->clone());
+        QVERIFY(decoration->currentState()->borderRadius() == KDecoration3::BorderRadius());
+        QVERIFY(decoration->shadow());
         bridge.client->maximizedHorizontal = false;
         bridge.client->maximizedVertical = false;
         Q_EMIT decoration->window()->maximizedChanged(false);
@@ -261,7 +254,6 @@ private slots:
         auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_mygoterialrc"));
         auto group = config->group(QStringLiteral("Windeco"));
         group.writeEntry("ShadowSize", 2);
-        group.writeEntry("SquareCornersTiled", false);
         QVERIFY(config->sync());
         MaterialTest::Bridge bridge;
         auto decoration = create(bridge);
@@ -333,7 +325,6 @@ private slots:
         auto group = config->group(QStringLiteral("Windeco"));
         group.writeEntry("ShadowSize", 2);
         group.writeEntry("CornerRadius", radius);
-        group.writeEntry("SquareCornersTiled", false);
         QVERIFY(config->sync());
         MaterialTest::Bridge bridge;
         auto decoration = create(bridge);

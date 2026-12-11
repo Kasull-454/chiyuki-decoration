@@ -21,13 +21,11 @@ before synchronizing the file once. Signals maintain the necessary information i
 there is no polling or disk write on every movement.
 
 **Restore the state.** The controller reads the matching entry and calls the
-Material Tiling Popup script synchronously inside KWin's JavaScript engine.
+Material KWin script (`material-tiling`) synchronously inside KWin's JavaScript engine.
 When desktop restoration is enabled, membership is prepared before mapping.
-Placement and optional native tiling are restored when the window becomes ready for
-painting, before rendering resumes. A controller attached to an already visible
-window tracks its state without restoring or minimizing it. Saved custom
-proportions are retained only when its output, desktops, snap mode and current
-frame match the saved state (within two logical pixels). Disabling restoration
+Placement is restored when the window becomes ready for painting, before
+rendering resumes. A controller attached to an already visible
+window tracks its state without restoring or minimizing it. Disabling restoration
 saves the current state before removing the controller. If the script is
 unavailable when tracking an existing tiled window, its saved state is protected
 until a new user placement permits saving it.
@@ -44,36 +42,27 @@ Positions** in KWin Scripts automatically suspends this feature, including exist
 controllers, and disables its KCM controls. Detection uses
 `kwinrc` → `Plugins` → `rememberwindowpositionsEnabled` and follows settings
 changes without polling. The saved preference is preserved and takes effect again
-when that script is disabled. The tiling popup operates
-independently.
+when that script is disabled.
 
 ## 2. Current restoration policies
 
 - **Eligibility:** experimental, enabled by default, and configurable in the KCM's
-  Window Management tab. Requires the Material Tiling Popup KWin script. Applies
+  Window Management tab. Requires the Material KWin script installed with the
+  decoration. Applies
   to normal, non-transient Wayland windows that use this decoration; excludes
   X11/XWayland windows, dialogs and popups. On X11, the KCM tab is hidden and
   restoration initialization returns before accessing the decoration parent.
   Per-window exceptions can disable it
   through normal decoration settings updates; App ID changes are not monitored.
-- **Restored data:** position; native quick or custom tiling is restored only when
-  **Restore snapped window state** is enabled (off by default). A per-window
-  exception can inherit, enable or disable this option. When disabled, a saved
-  snapped window reopens floating with its known normal size. Its position comes
+- **Restored data:** position. KWin tiling is never restored (MyGOterial has no
+  tiling features; use a tiling script such as MouseTiler): a window closed while
+  snapped reopens floating with its known normal size. Its position comes
   from KWin: normal-size recovery preserves the initial center where possible,
   rather than restoring the tile corner or applying our collision cascade.
   Position is adjusted to keep the center on the selected screen; oversized
   windows retain their size and may extend beyond the screen or work area.
   Screen and virtual-desktop preferences still apply. App-requested
-  fullscreen, maximization and tiling still take precedence. Quick tiling
-  uses the current tile proportions unless the window was explicitly resized
-  by the user. User-resized proportions are restored to that window only.
-  **Resize other snapped windows when restoring saved proportions** (off by
-  default) applies them to the shared quick-tile layout as well.
-  KWin applies its own layout constraints. On an inactive desktop, individual
-  proportions are applied when KWin activates the native tile association;
-  disabling restoration cancels this deferred step.
-  Custom tiling requires a compatible layout.
+  fullscreen, maximization and tiling still take precedence.
   The screen and desktop options are independent:
   **Remember the screen where the window was last closed** is on by default;
   when off, placement uses the screen KWin chose for the new window.
@@ -85,7 +74,7 @@ independently.
   not require a desktop switch.
 - **Sizes and modes:** floating sizes belong to the application. For tiled
   windows, the known normal size remains saved as tile metadata, allowing
-  unsnapping after reopening or reopening floating when snap restoration is off. A new floating sibling can recover that size if
+  reopening floating at that size. A new floating sibling can recover that size if
   its initial dimensions match a live tiled sibling and the normal size is
   unambiguous. App-requested maximization and fullscreen take precedence;
   maximized, fullscreen and minimized states are not persisted.

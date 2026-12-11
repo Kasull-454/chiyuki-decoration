@@ -117,7 +117,7 @@ private slots:
     {
         QFETCH(qreal, scale);
         QFETCH(bool, right);
-        // NoSides + vertical maximization + squareCornersTiled=false:
+        // NoSides + vertical maximization:
         // the frame still exists, but the top and side offsets are zero.
         const auto frame = Material::DrawHelper::getRoundedPath(QRectF(0, 0, 120, 80), 6);
         const auto title = Material::DrawHelper::getRoundedPath(QRectF(0, 0, 120, 34), 6);

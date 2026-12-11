@@ -32,10 +32,13 @@ barra del titolo.
   [Breeze NG](https://github.com/Morzilla/breeze-ng) — Soft (opaco), Glass (vetro con bordo illuminato) o
   Aurora (vetro con le luci del colore d'accento) — leggendolo da `breezengrc`, così si unisce al
   corpo della finestra disegnato dallo stile Breeze NG. Con Material restano le opacità classiche.
-- **Niente popup di affiancamento.** Il popup di Material (pressione lunga o passaggio del mouse
-  su Ingrandisci) è stato tolto: per affiancare le finestre uso direttamente
-  [MouseTiler](https://github.com/rxappdev/MouseTiler). La pressione lunga resta su Riduci
-  (riduci le altre finestre) e Chiudi (riduci nel vassoio).
+- **Niente tiling.** Per affiancare le finestre uso direttamente
+  [MouseTiler](https://github.com/rxappdev/MouseTiler), quindi ho tolto tutto quello che Material
+  faceva con le tile: il popup di affiancamento (pressione lunga o passaggio del mouse su
+  Ingrandisci), il riaggancio delle tile di KWin quando una finestra si riapre e gli angoli
+  squadrati per le finestre agganciate. Il ripristino riapre le finestre fluttuanti, alla loro
+  dimensione normale. La pressione lunga resta su Riduci (riduci le altre finestre) e Chiudi
+  (riduci nel vassoio).
 - **Menu integrato** con evidenziazione arrotondata al passaggio del mouse.
 
 Tutto il resto (menu integrato e ricerca, mnemonici con Alt, ripristino della posizione delle

@@ -217,20 +217,6 @@ Does not change the opacity of the window contents.</string>
         </widget>
        </item>
        <item row="9" column="1">
-        <widget class="QCheckBox" name="kcfg_SquareCornersTiled">
-         <property name="text">
-          <string>Don't round corners for tiled windows</string>
-         </property>
-         <property name="checked">
-          <bool>false</bool>
-         </property>
-         <property name="toolTip">
-          <string>Uses square corners when a window is snapped to a tiling zone.
-Floating windows keep the configured corner rounding.</string>
-         </property>
-        </widget>
-       </item>
-       <item row="10" column="1">
         <widget class="QCheckBox" name="kcfg_UseCustomBorderColors">
          <property name="text">
           <string>Use custom border and outline colors</string>
@@ -241,7 +227,7 @@ When disabled, uses the frame color from the window color scheme.</string>
          </property>
         </widget>
        </item>
-       <item row="11" column="1">
+       <item row="10" column="1">
         <layout class="QHBoxLayout" name="kcfg_ActiveBorderColorIndentLayout">
          <item>
           <spacer name="kcfg_ActiveBorderColorIndentSpacer">
@@ -297,7 +283,7 @@ Also applies to the outline.</string>
          </item>
         </layout>
        </item>
-       <item row="13" column="1">
+       <item row="12" column="1">
         <widget class="QCheckBox" name="kcfg_OutlineActive">
          <property name="text">
           <string>Paint a thin outline around the window</string>
@@ -309,7 +295,7 @@ The outline stays opaque even when the decoration is transparent.</string>
          </property>
         </widget>
        </item>
-       <item row="15" column="1">
+       <item row="14" column="1">
         <widget class="QCheckBox" name="kcfg_HideCaptionWhenLimitedSpace">
          <property name="text">
           <string>Hide window title when space is limited</string>
@@ -321,7 +307,7 @@ When disabled, keeps the title visible and shortens it as needed.</string>
          </property>
         </widget>
        </item>
-       <item row="16" column="1">
+       <item row="15" column="1">
         <layout class="QHBoxLayout" name="kcfg_MinWidthForCaptionIndentLayout">
          <item>
           <spacer name="kcfg_MinWidthForCaptionIndentSpacer">
@@ -367,7 +353,7 @@ Only applies when hiding the title for limited space is enabled.</string>
          </item>
         </layout>
        </item>
-       <item row="17" column="1">
+       <item row="16" column="1">
         <widget class="QCheckBox" name="kcfg_ShowCaptionOnHover">
          <property name="text">
           <string>Show window title on mouse over</string>
@@ -379,14 +365,14 @@ Requires the application menu to be always visible.</string>
          </property>
         </widget>
        </item>
-       <item row="18" column="1">
+       <item row="17" column="1">
         <widget class="QCheckBox" name="kcfg_AnimationsEnabled">
          <property name="text">
           <string>Enable animations</string>
          </property>
         </widget>
        </item>
-       <item row="19" column="1">
+       <item row="18" column="1">
         <layout class="QHBoxLayout" name="kcfg_AnimationsDurationIndentLayout">
          <item>
           <spacer name="kcfg_AnimationsDurationIndentSpacer">
@@ -839,25 +825,10 @@ When disabled, keep the desktop chosen when the window opens.</string></property
            <widget class="QCheckBox" name="kcfg_UseKWinPlacementForAdditionalWindows">
             <property name="text"><string>Let KWin place additional windows of the same application</string></property>
             <property name="toolTip"><string>When another normal window of the same application is already
-open, leave position, screen, virtual desktop and tiling to KWin.
+open, leave position, screen and virtual desktop to KWin.
 The first window still uses saved restoration.
 When disabled, apply the restoration settings to
 additional windows too, cascading overlapping windows.</string></property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="kcfg_RestoreWindowTiling">
-            <property name="text"><string>Restore snapped window state</string></property>
-            <property name="toolTip"><string>Restore saved edge snapping or custom tiling when a window reopens.
-When disabled, reopen it floating with its known normal size.</string></property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="kcfg_ResizeOtherTiledWindows">
-            <property name="text"><string>Resize other snapped windows when restoring saved proportions</string></property>
-            <property name="toolTip"><string>Allow restoring a snapped window's saved proportions to
-resize other windows in the same quick-tile layout.
-When disabled, restore the saved proportions only to the reopened window.</string></property>
            </widget>
           </item>
          </layout>

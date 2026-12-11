@@ -215,9 +215,8 @@ private slots:
                 const auto settings = provider.internalSettings("ConflictTest");
                 QCOMPARE(settings->rememberWindowState(), preference && !enabled);
                 auto exception = Material::InternalSettingsPtr::create();
-                exception->setMask(Material::ExceptionMask::ExcludeWindowPosition | Material::ExceptionMask::RestoreWindowTiling);
+                exception->setMask(Material::ExceptionMask::ExcludeWindowPosition);
                 exception->setExcludeWindowPosition(false);
-                exception->setRestoreWindowTiling(true);
                 QCOMPARE(provider.createMergedSettings(settings, exception)->rememberWindowState(), preference && !enabled);
                 material->reparseConfiguration();
                 QCOMPARE(windeco.readEntry("RememberWindowState", !preference), preference);
@@ -230,21 +229,17 @@ private slots:
         QVERIFY(settings.rememberWindowState());
         QVERIFY(settings.rememberWindowScreen());
         QVERIFY(!settings.rememberWindowDesktop());
-        QVERIFY(!settings.resizeOtherTiledWindows());
-        QVERIFY(!settings.restoreWindowTiling());
         QVERIFY(settings.useKWinPlacementForAdditionalWindows());
         auto source = Material::InternalSettingsPtr::create();
         auto copy = Material::InternalSettingsPtr::create();
         source->setRememberWindowState(false);
         source->setRememberWindowScreen(false);
         source->setRememberWindowDesktop(true);
-        source->setResizeOtherTiledWindows(true);
         source->setUseKWinPlacementForAdditionalWindows(false);
         Material::copyInternalSettings(source, copy);
         QVERIFY(!copy->rememberWindowState());
         QVERIFY(!copy->rememberWindowScreen());
         QVERIFY(copy->rememberWindowDesktop());
-        QVERIFY(copy->resizeOtherTiledWindows());
         QVERIFY(!copy->useKWinPlacementForAdditionalWindows());
     }
     void additionalWindowPlacement_data() {
@@ -303,7 +298,7 @@ private slots:
         const auto restores = immediateRequests.size();
         MaterialTest::Bridge bridge;
         StateDecoration decoration(&window, &bridge);
-        Material::configureWindowState(&decoration, true, true, true, false, enabled);
+        Material::configureWindowState(&decoration, true, true, true, enabled);
         QCOMPARE(prepareRequests.size() - preparations, skip ? 0 : 1);
         if (skip) {
             QCOMPARE(window.property("desktops"), originalDesktops);
@@ -347,14 +342,14 @@ private slots:
         QVERIFY(Material::writeWindowState(Material::windowStateKey(&window), saved, currentScope()));
         MaterialTest::Bridge bridge;
         StateDecoration decoration(&window, &bridge);
-        Material::configureWindowState(&decoration, true, true, true, false, true);
+        Material::configureWindowState(&decoration, true, true, true, true);
         if (userMoved) window.startInteraction();
         if (change == "identity") {
             const QString finalApp = app + ".Final";
             window.setProperty("desktopFileName", finalApp);
             QVERIFY(Material::writeWindowState(Material::windowStateKey(&window), saved, currentScope()));
         }
-        if (change == "policy") Material::configureWindowState(&decoration, true, true, true, false, false);
+        if (change == "policy") Material::configureWindowState(&decoration, true, true, true, false);
         if (change == "closed") other.setProperty("deleted", true);
         const auto count = immediateRequests.size();
         window.map();
@@ -388,7 +383,7 @@ private slots:
         const auto restores = immediateRequests.size();
         MaterialTest::Bridge bridge;
         StateDecoration decoration(&window, &bridge);
-        Material::configureWindowState(&decoration, true, true, true, false, true);
+        Material::configureWindowState(&decoration, true, true, true, true);
         QCOMPARE(prepareCalls, preparations);
         if (!beforeMap) window.map();
         QCOMPARE(immediateRequests.size(), restores);
@@ -418,7 +413,7 @@ private slots:
         const auto restores = immediateRequests.size();
         MaterialTest::Bridge bridge;
         StateDecoration decoration(&window, &bridge);
-        Material::configureWindowState(&decoration, true, true, true, false, true);
+        Material::configureWindowState(&decoration, true, true, true, true);
         window.map();
         const auto lookups = workspaceLookups;
         QTRY_VERIFY_WITH_TIMEOUT(workspaceLookups > lookups, 1500);
@@ -441,7 +436,7 @@ private slots:
         QVERIFY(Material::writeWindowState(Material::windowStateKey(&window), Material::captureWindowState(&window), currentScope()));
         MaterialTest::Bridge bridge;
         StateDecoration decoration(&window, &bridge);
-        Material::configureWindowState(&decoration, true, true, true, false, true);
+        Material::configureWindowState(&decoration, true, true, true, true);
         QVERIFY(window.property("minimized").toBool());
         QCOMPARE(window.property("desktops"), preparedDesktops);
         defaultWorkspace.setProperty("stackingOrder", QVariant::fromValue(QList<QObject *>{&other}));
@@ -559,42 +554,8 @@ private slots:
         QCOMPARE(prepareRequests.size(), prepared);
         QVERIFY(immediateRequests.last().value("rememberScreen").toBool());
         QVERIFY(!immediateRequests.last().value("rememberDesktop").toBool());
-        QVERIFY(!immediateRequests.last().value("restoreContext").value<QObject *>()->property("resizeOtherTiledWindows").toBool());
-    }
-    void snapRestorationSettings() {
-        auto defaults = Material::InternalSettingsPtr::create();
-        auto exception = Material::InternalSettingsPtr::create();
-        Material::SettingsProvider provider;
-        QTemporaryDir directory;
-        auto config = KSharedConfig::openConfig(directory.filePath("snap-exceptionsrc"), KConfig::SimpleConfig);
-        for (bool enabled : {false, true}) {
-            defaults->setRestoreWindowTiling(enabled);
-            exception->setMask(Material::ExceptionMask::None);
-            QCOMPARE(Material::cloneInternalSettings(defaults)->restoreWindowTiling(), enabled);
-            QCOMPARE(provider.createMergedSettings(defaults, exception)->restoreWindowTiling(), enabled);
-            exception->setMask(Material::ExceptionMask::RestoreWindowTiling);
-            exception->setRestoreWindowTiling(!enabled);
-            QCOMPARE(provider.createMergedSettings(defaults, exception)->restoreWindowTiling(), !enabled);
-            Material::ExceptionList written, loaded;
-            written.setExceptions({exception});
-            written.writeConfig(config);
-            loaded.readConfig(config);
-            QVERIFY(loaded.exceptions().first()->mask() & Material::ExceptionMask::RestoreWindowTiling);
-            QCOMPARE(loaded.exceptions().first()->restoreWindowTiling(), !enabled);
-
-            QScopedValueRollback availability(immediateAvailable, true);
-            KWin::WaylandWindow window;
-            setup(window, "org.example.SnapPolicy." + QUuid::createUuid().toString());
-            const auto key = Material::windowStateKey(&window);
-            QVERIFY(Material::writeWindowState(key, Material::captureWindowState(&window), currentScope()));
-            MaterialTest::Bridge bridge;
-            StateDecoration decoration(&window, &bridge);
-            Material::configureWindowState(&decoration, true, true, false, false, false, enabled);
-            window.map();
-            QCOMPARE(immediateRequests.last().value("restoreWindowTiling").toBool(), enabled);
-            window.close();
-            QVERIFY(!Material::readWindowState(key, currentScope()).contains("restoreWindowTiling"));
-        }
+        // Saved tiles are never re-applied: windows reopen floating.
+        QCOMPARE(immediateRequests.last().value("restoreWindowTiling"), QVariant(false));
     }
     void restoresWithCurrentPolicy_data() {
         QTest::addColumn<bool>("screen");
@@ -632,30 +593,27 @@ private slots:
         QVERIFY(!saved.contains("rememberScreen"));
         QVERIFY(!saved.contains("rememberDesktop"));
     }
-    void resizeOtherTiledWindowsPolicy() {
+    void restorationStopsOnMaximizeAndInteraction() {
         QScopedValueRollback available(immediateAvailable, true);
         KWin::WaylandWindow window;
-        setup(window, "org.example.StateTest.ResizeOtherTiles." + QUuid::createUuid().toString());
+        setup(window, "org.example.StateTest.Stop." + QUuid::createUuid().toString());
         const auto key = Material::windowStateKey(&window);
         const auto scope = currentScope();
         QVERIFY(Material::writeWindowState(key, Material::captureWindowState(&window), scope));
         MaterialTest::Bridge bridge;
         StateDecoration decoration(&window, &bridge);
         Material::configureWindowState(&decoration, true);
-        Material::configureWindowState(&decoration, true, true, false, true);
         window.map();
         auto *context = immediateRequests.last().value("restoreContext").value<QObject *>();
-        QVERIFY(context->property("resizeOtherTiledWindows").toBool());
+        QVERIFY(context);
         QSignalSpy stopped(context, SIGNAL(restorationStopped()));
         Q_EMIT window.maximizedAboutToChange(3);
         QCOMPARE(stopped.count(), 1);
         QCOMPARE(window.property("maximizeMode").toInt(), 0);
         window.startInteraction();
         QCOMPARE(stopped.count(), 2);
-        Material::configureWindowState(&decoration, true, true, false, false);
-        QVERIFY(!context->property("resizeOtherTiledWindows").toBool());
         window.close();
-        QVERIFY(!Material::readWindowState(key, scope).contains("resizeOtherTiledWindows"));
+        QVERIFY(!Material::readWindowState(key, scope).contains("restoreWindowTiling"));
     }
     void turningOffDesktopBeforeMappingReleasesPreparation() {
         QScopedValueRollback available(prepareAvailable, true);
@@ -732,7 +690,6 @@ private slots:
         settings.setRememberWindowState(false);
         settings.setRememberWindowScreen(false);
         settings.setRememberWindowDesktop(true);
-        settings.setResizeOtherTiledWindows(true);
         settings.setUseKWinPlacementForAdditionalWindows(false);
         settings.save();
         Material::InternalSettings loaded;
@@ -741,14 +698,12 @@ private slots:
         QVERIFY(!loaded.rememberWindowState());
         QVERIFY(!loaded.rememberWindowScreen());
         QVERIFY(loaded.rememberWindowDesktop());
-        QVERIFY(loaded.resizeOtherTiledWindows());
         QVERIFY(!loaded.useKWinPlacementForAdditionalWindows());
         Material::SettingsProvider provider;
         auto defaults = Material::InternalSettingsPtr::create();
         defaults->setRememberWindowState(true);
         defaults->setRememberWindowScreen(false);
         defaults->setRememberWindowDesktop(true);
-        defaults->setResizeOtherTiledWindows(true);
         defaults->setUseKWinPlacementForAdditionalWindows(true);
         auto exception = Material::InternalSettingsPtr::create();
         exception->setMask(Material::ExceptionMask::ExcludeWindowPosition);
@@ -757,7 +712,6 @@ private slots:
         QVERIFY(!merged->rememberWindowState());
         QVERIFY(!merged->rememberWindowScreen());
         QVERIFY(merged->rememberWindowDesktop());
-        QVERIFY(merged->resizeOtherTiledWindows());
         QVERIFY(merged->useKWinPlacementForAdditionalWindows());
     }
     void lateOptionsApplyAtFirstFrame_data() {
@@ -1030,197 +984,6 @@ private slots:
             QVERIFY(!saved.contains("region"));
         }
     }
-    void remembersResizedTileBeforeCloseCleanup_data() {
-        QTest::addColumn<bool>("interactiveFinish");
-        QTest::newRow("interactive-finish-before-buffer") << true;
-        QTest::newRow("frame-committed") << false;
-    }
-    void remembersResizedTileBeforeCloseCleanup() {
-        QFETCH(bool, interactiveFinish);
-        KWin::WaylandWindow window;
-        setup(window, "org.example.StateTest.ResizedTileCleanup." + QUuid::createUuid().toString());
-        window.setProperty("frameGeometry", QRectF(100, 100, 900, 650));
-        MaterialTest::Bridge bridge;
-        StateDecoration decoration(&window, &bridge);
-        Material::configureWindowState(&decoration, true);
-        window.map();
-        KWin::QuickRootTile root;
-        KWin::Tile tile;
-        root.bind(&tile);
-        tile.setProperty("relativeGeometry", QRectF(0, 0, 0.5, 1));
-        window.setProperty("tile", QVariant::fromValue<QObject *>(&tile));
-        Q_EMIT window.requestedTileChanged();
-        window.changedTile();
-        window.setProperty("resize", true);
-        window.startInteraction();
-        tile.setProperty("relativeGeometry", QRectF(0, 0, 0.65, 1));
-        window.setProperty("frameGeometry", QRectF(0, 0, 832, 800));
-        if (!interactiveFinish) {
-            Q_EMIT window.frameGeometryChanged();
-            QCoreApplication::processEvents();
-        }
-        window.finishInteraction();
-        window.setProperty("resize", false);
-        const auto key = Material::windowStateKey(&window);
-        const auto scope = currentScope();
-        QVERIFY(Material::readWindowState(key, scope).isEmpty());
-        window.setProperty("tile", QVariant::fromValue<QObject *>(nullptr));
-        window.close();
-        const auto saved = Material::readWindowState(key, scope).value("tile").toMap();
-        QCOMPARE(saved.value("region").toMap().value("width").toDouble(), 0.65);
-        QCOMPARE(saved.value("normalSize").toMap().value("width").toDouble(), 900);
-    }
-    void quickTileProportionsRequireUserResize_data() {
-        QTest::addColumn<QString>("action");
-        for (const auto &action : {"untouched", "layout-change", "move", "resize", "resize-no-change"})
-            QTest::newRow(action) << QString::fromLatin1(action);
-    }
-    void quickTileProportionsRequireUserResize() {
-        QFETCH(QString, action);
-        KWin::WaylandWindow window;
-        setup(window, "org.example.StateTest.TileResize." + QUuid::createUuid().toString());
-        MaterialTest::Bridge bridge;
-        StateDecoration decoration(&window, &bridge);
-        Material::configureWindowState(&decoration, true);
-        window.map();
-        KWin::QuickRootTile root;
-        KWin::Tile tile;
-        root.bind(&tile);
-        tile.setProperty("relativeGeometry", QRectF(0, 0, 0.5, 1));
-        window.setProperty("tile", QVariant::fromValue<QObject *>(&tile));
-        Q_EMIT window.requestedTileChanged();
-        window.changedTile();
-        const bool interactive = action == "move" || action.startsWith("resize");
-        window.setProperty("resize", action.startsWith("resize"));
-        if (interactive) window.startInteraction();
-        if (action != "untouched" && action != "resize-no-change") {
-            tile.setProperty("relativeGeometry", QRectF(0, 0, 0.65, 1));
-            window.setProperty("frameGeometry", QRectF(0, 0, 832, 800));
-            Q_EMIT window.frameGeometryChanged();
-        }
-        if (interactive) window.finishInteraction();
-        window.setProperty("resize", false);
-        window.close();
-        const auto saved = Material::readWindowState(Material::windowStateKey(&window),
-            currentScope()).value("tile").toMap();
-        QCOMPARE(saved.value("edges").toInt(), 2);
-        QCOMPARE(saved.contains("region"), action == "resize");
-        if (action == "resize") QCOMPARE(saved.value("region").toMap().value("width").toDouble(), .65);
-    }
-    void resizeIndividualFrameBackToSharedTile_data() {
-        QTest::addColumn<bool>("changed");
-        QTest::addColumn<bool>("delayedFrame");
-        QTest::newRow("resize-back") << true << false;
-        QTest::newRow("resize-back-delayed-buffer") << true << true;
-        QTest::newRow("no-change") << false << false;
-    }
-    void resizeIndividualFrameBackToSharedTile() {
-        QFETCH(bool, changed);
-        QFETCH(bool, delayedFrame);
-        QScopedValueRollback available(immediateAvailable, true);
-        KWin::WaylandWindow window;
-        setup(window, "org.example.StateTest.ResizeBack." + QUuid::createUuid().toString());
-        KWin::QuickRootTile root;
-        KWin::Tile tile;
-        root.bind(&tile);
-        tile.setProperty("relativeGeometry", QRectF(0, 0, .5, 1));
-        auto state = Material::captureWindowState(&window);
-        state.insert("tile", QVariantMap{{"kind", "quick"}, {"edges", 2},
-            {"region", QVariantMap{{"x", 0}, {"y", 0}, {"width", .65}, {"height", 1}}}});
-        const auto key = Material::windowStateKey(&window);
-        const auto scope = currentScope();
-        QVERIFY(Material::writeWindowState(key, state, scope));
-        QScopedValueRollback hook(immediateHook, std::function<void()>([&] {
-            window.setProperty("tile", QVariant::fromValue<QObject *>(&tile));
-            window.setProperty("frameGeometry", QRectF(0, 0, 832, 800));
-            Q_EMIT window.requestedTileChanged();
-            window.changedTile();
-        }));
-        MaterialTest::Bridge bridge;
-        StateDecoration decoration(&window, &bridge);
-        Material::configureWindowState(&decoration, true, true, false, false, false, true);
-        window.map();
-        window.setProperty("resize", true);
-        window.startInteraction();
-        if (changed) {
-            tile.setProperty("relativeGeometry", QRectF(0, 0, .6, 1));
-            tile.setProperty("relativeGeometry", QRectF(0, 0, .5, 1));
-            if (!delayedFrame) window.setProperty("frameGeometry", QRectF(0, 0, 640, 800));
-        }
-        window.finishInteraction();
-        window.setProperty("resize", false);
-        if (changed && delayedFrame) window.setProperty("frameGeometry", QRectF(0, 0, 640, 800));
-        window.close();
-        QCOMPARE(Material::readWindowState(key, scope).value("tile").toMap().value("region").toMap().value("width").toDouble(),
-            changed ? .5 : .65);
-    }
-    void reenableRetainsOnlyMatchingCustomTile_data() {
-        QTest::addColumn<bool>("changedWhileDisabled");
-        QTest::addColumn<bool>("customProportions");
-        QTest::newRow("same-window") << false << true;
-        QTest::newRow("changed-window") << true << true;
-        QTest::newRow("standard-tile") << false << false;
-    }
-    void reenableRetainsOnlyMatchingCustomTile() {
-        QFETCH(bool, changedWhileDisabled);
-        QFETCH(bool, customProportions);
-        QScopedValueRollback available(immediateAvailable, true);
-        QScopedValueRollback matches(savedWindowMatches, !changedWhileDisabled);
-        KWin::WaylandWindow window;
-        setup(window, "org.example.StateTest.ReenableTile." + QUuid::createUuid().toString());
-        KWin::QuickRootTile root;
-        KWin::Tile tile;
-        root.bind(&tile);
-        tile.setProperty("relativeGeometry", QRectF(0, 0, .5, 1));
-        auto state = Material::captureWindowState(&window);
-        state.insert("tile", QVariantMap{{"kind", "quick"}, {"edges", 2},
-            {"region", QVariantMap{{"x", 0}, {"y", 0}, {"width", .6}, {"height", 1}}},
-            {"normalSize", QVariantMap{{"width", 900}, {"height", 650}}}});
-        if (!customProportions) {
-            auto savedTile = state.value("tile").toMap();
-            savedTile.remove("region");
-            state.insert("tile", savedTile);
-        }
-        const auto key = Material::windowStateKey(&window);
-        const auto scope = currentScope();
-        QVERIFY(Material::writeWindowState(key, state, scope));
-        QScopedValueRollback hook(immediateHook, std::function<void()>([&] {
-            window.setProperty("tile", QVariant::fromValue<QObject *>(&tile));
-            window.setProperty("frameGeometry", QRectF(0, 0, customProportions ? 768 : 640, 800));
-            Q_EMIT window.requestedTileChanged();
-            window.changedTile();
-        }));
-        MaterialTest::Bridge bridge;
-        StateDecoration decoration(&window, &bridge);
-        Material::configureWindowState(&decoration, true);
-        window.map();
-        if (customProportions) {
-            window.setProperty("resize", true);
-            window.startInteraction();
-            tile.setProperty("relativeGeometry", QRectF(0, 0, .65, 1));
-            window.setProperty("frameGeometry", QRectF(0, 0, 832, 800));
-            window.finishInteraction();
-            window.setProperty("resize", false);
-            QCOMPARE(Material::readWindowState(key, scope).value("tile").toMap().value("region").toMap().value("width").toDouble(), .6);
-        }
-        defaultWorkspace.setProperty("stackingOrder", QVariant::fromValue(QList<QObject *>{&window}));
-        Material::configureWindowState(&decoration, false);
-        const auto before = Material::readWindowState(key, scope).value("tile").toMap();
-        if (customProportions) QCOMPARE(before.value("region").toMap().value("width").toDouble(), .65);
-        if (changedWhileDisabled) window.setProperty("frameGeometry", QRectF(0, 0, 640, 800));
-        const auto frame = window.property("frameGeometry");
-        const auto restores = immediateRequests.size();
-        const auto matchesBefore = matchRequests.size();
-        Material::configureWindowState(&decoration, true);
-        QCOMPARE(matchRequests.size(), matchesBefore + 1);
-        QCOMPARE(matchRequests.last().value("tile").toMap(), before);
-        QCOMPARE(window.property("frameGeometry"), frame);
-        QCOMPARE(immediateRequests.size(), restores);
-        window.close();
-        const auto saved = Material::readWindowState(key, scope).value("tile").toMap();
-        QCOMPARE(saved.contains("region"), customProportions && !changedWhileDisabled);
-        if (!changedWhileDisabled) QCOMPARE(saved, before);
-    }
     void reenableRetainsCustomLayoutNormalSize_data() {
         QTest::addColumn<bool>("matches");
         QTest::newRow("compatible") << true;
@@ -1294,7 +1057,9 @@ private slots:
         const auto after = Material::readWindowState(key, scope);
         if (manualResize) {
             const auto tile = after.value("tile").toMap();
-            QCOMPARE(tile.value("region").toMap().value("width").toDouble(), .7);
+            // A user resize makes the current tile the one to save, but custom
+            // quick-tile proportions are not kept: windows reopen floating.
+            QVERIFY(!tile.contains("region"));
             QCOMPARE(tile.value("kind").toString(), "quick");
             QCOMPARE(tile.value("edges").toInt(), 2);
         } else QCOMPARE(after, before);
@@ -1484,7 +1249,7 @@ private slots:
         }
         immediateAvailable = !delayedScript;
         const auto count = immediateRequests.size();
-        Material::configureWindowState(&targetDecoration, true, true, true, false, keepPlacement);
+        Material::configureWindowState(&targetDecoration, true, true, true, keepPlacement);
         auto stacking = workspace.property("stackingOrder").toList();
         stacking.append(QVariant::fromValue<QObject *>(&target));
         workspace.setProperty("stackingOrder", stacking);

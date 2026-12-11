@@ -508,8 +508,7 @@ void Decoration::applySettings()
     }
     configureWindowState(this, m_internalSettings->rememberWindowState(),
                          m_internalSettings->rememberWindowScreen(), m_internalSettings->rememberWindowDesktop(),
-                         m_internalSettings->resizeOtherTiledWindows(), m_internalSettings->useKWinPlacementForAdditionalWindows(),
-                         m_internalSettings->restoreWindowTiling());
+                         m_internalSettings->useKWinPlacementForAdditionalWindows());
     m_bottomCornersFlag = m_internalSettings->bottomCornerRadiusFlag();
 
     if (m_menuButtons) {
@@ -1220,10 +1219,6 @@ bool Decoration::isBottomEdge() const {
         && !decoratedClient->isShaded();
 }
 
-bool Decoration::isTiled() const {
-    return isTopEdge() || isLeftEdge() || isBottomEdge() || isRightEdge();
-}
-
 bool Decoration::leftBorderVisible() const {
     return !isLeftEdge();
 }
@@ -1241,13 +1236,11 @@ bool Decoration::bottomBorderVisible() const {
 }
 
 bool Decoration::roundTopLeftCorners() const {
-    const bool squareCornersTiled = m_internalSettings ? m_internalSettings->squareCornersTiled() : false;
-    return squareCornersTiled ? (leftBorderVisible() && topBorderVisible()) : leftBorderVisible();
+    return leftBorderVisible();
 }
 
 bool Decoration::roundTopRightCorners() const {
-    const bool squareCornersTiled = m_internalSettings ? m_internalSettings->squareCornersTiled() : false;
-    return squareCornersTiled ? (rightBorderVisible() && topBorderVisible()) : rightBorderVisible();
+    return rightBorderVisible();
 }
 
 bool Decoration::titleBarIsHovered() const
@@ -1740,8 +1733,7 @@ void Decoration::updateDecorationState()
     if (!m_internalSettings) {
         return;
     }
-    const bool squareCornersTiled = m_internalSettings->squareCornersTiled();
-    if (m_internalSettings->squareCorners() || (squareCornersTiled && isTiled()) || !settings()->isAlphaChannelSupported()) {
+    if (m_internalSettings->squareCorners() || !settings()->isAlphaChannelSupported()) {
         m_cornerRadius = 0.0;
     } else {
         m_cornerRadius = KDecoration3::snapToPixelGrid(m_internalSettings->cornerRadius(), window()->nextScale());
