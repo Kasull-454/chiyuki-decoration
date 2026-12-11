@@ -50,14 +50,12 @@ public:
     static void paintIcon(Button *button, QPainter *painter, const QRectF &iconRect, const PixelSnapper &snapper) {
         Q_UNUSED(snapper)
         //const QRectF contentRect = button->contentArea();
-        const QSizeF appIconSize(
-            iconRect.width() * 0.7,
-            iconRect.height() * 0.7
-        );
-        QRectF appIconRect(QPointF(0,0), appIconSize);
+        const auto *deco = qobject_cast<Decoration *>(button->decoration());
+        // Same 18px box as the Chiyuki glyphs, centered on the button.
+        const qreal side = qMin(qMin(iconRect.width(), iconRect.height()), deco->buttonBaseSize() * 0.9);
+        QRectF appIconRect(QPointF(0, 0), QSizeF(side, side));
         appIconRect.moveCenter(iconRect.center());
 
-        const auto *deco = qobject_cast<Decoration *>(button->decoration());
         auto *decoratedClient = deco->window();
 
         const QPalette activePalette = KIconLoader::global()->customPalette();

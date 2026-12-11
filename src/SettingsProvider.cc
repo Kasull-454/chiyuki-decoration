@@ -75,7 +75,7 @@ void SettingsProvider::reconfigure()
     m_rememberWindowPositionsEnabled = rememberWindowPositionsEnabledInConfig();
     if (m_rememberWindowPositionsEnabled) m_defaultSettings->setRememberWindowState(false);
 
-    auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+    auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_chiyukirc"));
     config->reparseConfiguration();
     m_exceptions.readConfig(config);
 

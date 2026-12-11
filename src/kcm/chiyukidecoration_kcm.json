@@ -1,0 +1,17 @@
+{
+    "KPlugin": {
+        "Description": "Configuration module for the Chiyuki Decoration",
+        "Id": "org.kde.kdecoration.chiyuki.kcm",
+        "Name": "Chiyuki Decoration",
+        "Icon": "preferences-desktop-theme",
+        "Library": "chiyukidecoration_kcm"
+    },
+    "X-KDE-PluginInfo-Catalog": "materialdecoration",
+    "X-KDE-KCM-ConfigFile": "kdecoration_chiyukirc",
+    "X-KDE-ParentApp": "systemsettings",
+    "X-KDE-ParentComponents": [
+        "kcm_kwin_decorations"
+    ],
+    "X-KDE-Keywords": "decoration,chiyuki,material,theme,window",
+    "X-KDE-System-Settings-Parent-Category": "appearance"
+}

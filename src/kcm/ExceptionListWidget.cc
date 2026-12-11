@@ -207,7 +207,7 @@ void ExceptionListWidget::down()
 
 void ExceptionListWidget::load()
 {
-    auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+    auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_chiyukirc"));
     config->reparseConfiguration();
     ExceptionList list;
     list.readConfig(config);
@@ -219,7 +219,7 @@ void ExceptionListWidget::load()
 
 void ExceptionListWidget::save()
 {
-    auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_materialrc"));
+    auto config = KSharedConfig::openConfig(QStringLiteral("kdecoration_chiyukirc"));
     ExceptionList list;
     list.setExceptions(m_model->exceptions());
     list.writeConfig(config);

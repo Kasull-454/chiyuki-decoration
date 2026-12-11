@@ -75,12 +75,139 @@ shifting it to avoid menus and buttons.</string>
        <item row="1" column="0">
         <widget class="QLabel" name="label_2">
          <property name="text">
-          <string>Button size</string>
+          <string>Title bar &amp;&amp; buttons</string>
          </property>
+         <property name="alignment"><set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set></property>
         </widget>
        </item>
        <item row="1" column="1">
-        <widget class="QComboBox" name="kcfg_ButtonSize"/>
+        <widget class="QWidget" name="titleBarSpacingWidget">
+         <layout class="QGridLayout" name="titleBarSpacingLayout">
+          <property name="leftMargin"><number>0</number></property>
+          <property name="topMargin"><number>0</number></property>
+          <property name="rightMargin"><number>0</number></property>
+          <property name="bottomMargin"><number>0</number></property>
+           <item row="0" column="0">
+            <widget class="QLabel"><property name="text"><string>Button size</string></property>
+             <property name="toolTip"><string>Size of the button icons area. Buttons get wider by the extra width
+below, and the title bar grows if this is taller than the title text.</string></property></widget>
+           </item>
+           <item row="0" column="1">
+            <widget class="QSpinBox" name="kcfg_ButtonBaseSize">
+             <property name="suffix"><string> px</string></property>
+             <property name="minimum"><number>10</number></property>
+             <property name="maximum"><number>64</number></property>
+             <property name="toolTip"><string>Size of the button icons area. Buttons get wider by the extra width
+below, and the title bar grows if this is taller than the title text.</string></property>
+            </widget>
+           </item>
+           <item row="1" column="0">
+            <widget class="QLabel"><property name="text"><string>Top margin</string></property></widget>
+           </item>
+           <item row="1" column="1">
+            <widget class="QDoubleSpinBox" name="kcfg_TitleBarTopMargin">
+             <property name="suffix"><string> px</string></property>
+             <property name="decimals"><number>1</number></property>
+             <property name="singleStep"><double>0.5</double></property>
+             <property name="maximum"><double>30</double></property>
+            </widget>
+           </item>
+           <item row="2" column="0">
+            <widget class="QLabel"><property name="text"><string>Bottom margin</string></property></widget>
+           </item>
+           <item row="2" column="1">
+            <widget class="QDoubleSpinBox" name="kcfg_TitleBarBottomMargin">
+             <property name="suffix"><string> px</string></property>
+             <property name="decimals"><number>1</number></property>
+             <property name="singleStep"><double>0.5</double></property>
+             <property name="maximum"><double>30</double></property>
+            </widget>
+           </item>
+           <item row="3" column="0">
+            <widget class="QLabel"><property name="text"><string>Margins when maximized</string></property></widget>
+           </item>
+           <item row="3" column="1">
+            <widget class="QSpinBox" name="kcfg_PercentMaximizedTopBottomMargins">
+             <property name="suffix"><string>%</string></property>
+             <property name="maximum"><number>100</number></property>
+            </widget>
+           </item>
+           <item row="4" column="0">
+            <widget class="QLabel"><property name="text"><string>Left button extra width</string></property></widget>
+           </item>
+           <item row="4" column="1">
+            <widget class="QSpinBox" name="kcfg_ButtonWidthMarginLeft">
+             <property name="suffix"><string> px</string></property>
+             <property name="maximum"><number>100</number></property>
+            </widget>
+           </item>
+           <item row="5" column="0">
+            <widget class="QLabel"><property name="text"><string>Right button extra width</string></property></widget>
+           </item>
+           <item row="5" column="1">
+            <widget class="QSpinBox" name="kcfg_ButtonWidthMarginRight">
+             <property name="suffix"><string> px</string></property>
+             <property name="maximum"><number>100</number></property>
+            </widget>
+           </item>
+           <item row="6" column="0">
+            <widget class="QLabel"><property name="text"><string>Left button spacing</string></property></widget>
+           </item>
+           <item row="6" column="1">
+            <widget class="QSpinBox" name="kcfg_ButtonSpacingLeft">
+             <property name="suffix"><string> px</string></property>
+             <property name="maximum"><number>100</number></property>
+            </widget>
+           </item>
+           <item row="7" column="0">
+            <widget class="QLabel"><property name="text"><string>Right button spacing</string></property></widget>
+           </item>
+           <item row="7" column="1">
+            <widget class="QSpinBox" name="kcfg_ButtonSpacingRight">
+             <property name="suffix"><string> px</string></property>
+             <property name="maximum"><number>100</number></property>
+            </widget>
+           </item>
+           <item row="8" column="0">
+            <widget class="QLabel"><property name="text"><string>Button corner radius</string></property></widget>
+           </item>
+           <item row="8" column="1">
+            <widget class="QSpinBox" name="kcfg_ButtonCornerRadius">
+             <property name="suffix"><string> px</string></property>
+             <property name="maximum"><number>30</number></property>
+            </widget>
+           </item>
+           <item row="9" column="0">
+            <widget class="QLabel"><property name="text"><string>Button background vertical inset</string></property></widget>
+           </item>
+           <item row="9" column="1">
+            <widget class="QDoubleSpinBox" name="kcfg_ButtonBackgroundVerticalInset">
+             <property name="suffix"><string> px</string></property>
+             <property name="decimals"><number>1</number></property>
+             <property name="singleStep"><double>0.5</double></property>
+             <property name="maximum"><double>30</double></property>
+            </widget>
+           </item>
+           <item row="10" column="0">
+            <widget class="QLabel"><property name="text"><string>Left side margin</string></property></widget>
+           </item>
+           <item row="10" column="1">
+            <widget class="QSpinBox" name="kcfg_TitleBarLeftMargin">
+             <property name="suffix"><string> px</string></property>
+             <property name="maximum"><number>60</number></property>
+            </widget>
+           </item>
+           <item row="11" column="0">
+            <widget class="QLabel"><property name="text"><string>Right side margin</string></property></widget>
+           </item>
+           <item row="11" column="1">
+            <widget class="QSpinBox" name="kcfg_TitleBarRightMargin">
+             <property name="suffix"><string> px</string></property>
+             <property name="maximum"><number>60</number></property>
+            </widget>
+           </item>
+         </layout>
+        </widget>
        </item>
        <item row="2" column="0">
         <widget class="QLabel" name="label_3">
@@ -791,6 +918,65 @@ popup while the pointer stays over Maximize.</string>
 buttons such as Minimize and Maximize.
 Application menu buttons still allow dragging when this is disabled.</string>
          </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="tilingLayoutsTab">
+      <attribute name="title"><string>Tiling Layouts</string></attribute>
+      <layout class="QVBoxLayout" name="tilingLayoutsLayout">
+       <item>
+        <widget class="QLabel" name="tilingLayoutsHelp">
+         <property name="wordWrap"><bool>true</bool></property>
+         <property name="textFormat"><enum>Qt::RichText</enum></property>
+         <property name="text">
+          <string>Layouts shown by the tiling popup (long press or hover on Maximize), in the same format as MouseTiler popup layouts. One layout per line; zones are separated by &lt;b&gt;+&lt;/b&gt; and written as &lt;b&gt;x,y,width,height&lt;/b&gt; in percent of the screen, or as a grid such as &lt;b&gt;3x1&lt;/b&gt; (3 columns, 1 row). &lt;b&gt;SPECIAL_KWIN_CUSTOM&lt;/b&gt; shows KWin's custom tiles (Meta+T). Halves and quarters use KWin quick tiling; other zones are placed by the Mouse Tiler KWin script (required), with its margins. Lines starting with # are ignored.</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPlainTextEdit" name="kcfg_TilingLayouts">
+         <property name="lineWrapMode"><enum>QPlainTextEdit::NoWrap</enum></property>
+         <property name="placeholderText"><string>2x1
+0,0,33,100+33,0,34,100+67,0,33,100
+SPECIAL_KWIN_CUSTOM</string></property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="tilingLayoutsControls">
+         <item>
+          <widget class="QLabel" name="tilingLayoutColumnsLabel">
+           <property name="text"><string>Popup columns</string></property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QSpinBox" name="kcfg_TilingLayoutColumns">
+           <property name="minimum"><number>1</number></property>
+           <property name="maximum"><number>8</number></property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="tilingLayoutsControlsSpacer">
+           <property name="orientation"><enum>Qt::Horizontal</enum></property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QPushButton" name="importMouseTilerButton">
+           <property name="text"><string>Import from MouseTiler</string></property>
+           <property name="toolTip"><string>Copies the popup layouts configured in the MouseTiler KWin script.
+MouseTiler specials other than plain zones are skipped.</string></property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="resetTilingLayoutsButton">
+           <property name="text"><string>Reset</string></property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QLabel" name="tilingLayoutsStatus">
+         <property name="wordWrap"><bool>true</bool></property>
         </widget>
        </item>
       </layout>

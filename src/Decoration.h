@@ -144,6 +144,7 @@ private:
     void updateTitleBarHoverState();
 
     void setButtonGroupHeight(KDecoration3::DecorationButtonGroup *buttonGroup, qreal buttonHeight);
+    void setButtonGroupSize(KDecoration3::DecorationButtonGroup *buttonGroup, qreal buttonWidth, qreal buttonHeight);
     void setButtonGroupHorzPadding(KDecoration3::DecorationButtonGroup *buttonGroup, qreal value);
 
     void updateButtonHeight();
@@ -176,7 +177,10 @@ private:
     bool dragFromButtonsEnabled() const;
     bool hideCaptionWhenLimitedSpace() const;
     bool showCaptionOnHover() const;
-    qreal buttonPadding() const;
+    qreal buttonBaseSize() const;
+    qreal titleBarMarginScale() const;
+    qreal titleBarTopMargin() const;
+    qreal titleBarBottomMargin() const;
     qreal titleBarHeight() const;
     qreal appMenuCaptionSpacing() const;
     qreal captionMinWidth() const;

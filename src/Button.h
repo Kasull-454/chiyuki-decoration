@@ -107,6 +107,11 @@ protected:
     virtual void setHeight(qreal buttonHeight);
 
     virtual QColor backgroundColor() const;
+    // Chiyuki (Maui CSD) style: always-visible rounded background + stroked glyph.
+    bool isChiyukiStyled() const;
+    QColor chiyukiBackgroundColor() const;
+    QColor chiyukiForegroundColor() const;
+    void paintChiyukiBackground(QPainter *painter, const QColor &color) const;
     virtual QColor foregroundColor() const;
 
     QRectF contentArea() const;

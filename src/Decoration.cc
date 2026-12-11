@@ -298,11 +298,21 @@ bool Decoration::showTilingPopup(const QRectF &anchor, bool fromHover)
                 if (!tileCustomWindow(this, id)) QToolTip::showText(QCursor::pos(), i18nd("materialdecoration", "The custom tile is unavailable. Open the popup again."));
             });
         });
+        connect(m_tilingPopup.get(), &TilingPopup::rectSelected, this, [this](const QRectF &zone) {
+            QTimer::singleShot(0, this, [this, zone] {
+                if (!mouseTilerAvailable()) {
+                    QToolTip::showText(QCursor::pos(), i18nd("materialdecoration", "Enable the Mouse Tiler script in System Settings > Window Management > KWin Scripts to use this zone."));
+                } else if (!tileWindowRect(this, zone)) {
+                    QToolTip::showText(QCursor::pos(), i18nd("materialdecoration", "Mouse Tiler could not place the window in this zone."));
+                }
+            });
+        });
         connect(m_tilingPopup.get(), &TilingPopup::zoneSelected, this, [this](Qt::Edges edges) {
             // Defer the geometry change until the menu has released its grab.
             QTimer::singleShot(0, this, [this, edges] { tileWindow(this, edges); });
         });
     }
+    m_tilingPopup->setLayouts(m_internalSettings->tilingLayouts(), m_internalSettings->tilingLayoutColumns());
     m_tilingPopup->setCustomLayout(layout);
     m_tilingPopup->setZoneCornerRadius(m_internalSettings->cornerRadius());
     m_tilingPopup->setSquareCornersTiled(m_internalSettings->squareCornersTiled());
@@ -820,11 +830,26 @@ void Decoration::setButtonGroupHorzPadding(KDecoration3::DecorationButtonGroup *
     });
 }
 
+void Decoration::setButtonGroupSize(KDecoration3::DecorationButtonGroup *buttonGroup, qreal buttonWidth, qreal buttonHeight)
+{
+    forEachButton<Button>(buttonGroup, [buttonWidth, buttonHeight](Button *button) {
+        // Text buttons size themselves from their label.
+        if (qobject_cast<TextButton *>(button)) {
+            button->setHeight(buttonHeight);
+        } else {
+            button->updateSize(buttonWidth, buttonHeight);
+        }
+    });
+}
+
 void Decoration::updateButtonHeight()
 {
     const qreal buttonHeight = titleBarHeight();
-    setButtonGroupHeight(m_leftButtons, buttonHeight);
-    setButtonGroupHeight(m_rightButtons, buttonHeight);
+    const qreal baseWidth = buttonBaseSize();
+    const qreal leftWidth = baseWidth + (m_internalSettings ? m_internalSettings->buttonWidthMarginLeft() : 15);
+    const qreal rightWidth = baseWidth + (m_internalSettings ? m_internalSettings->buttonWidthMarginRight() : 25);
+    setButtonGroupSize(m_leftButtons, leftWidth, buttonHeight);
+    setButtonGroupSize(m_rightButtons, rightWidth, buttonHeight);
     setButtonGroupHeight(m_menuButtons, buttonHeight);
 }
 
@@ -843,8 +868,9 @@ void Decoration::updateButtonsGeometry()
         m_menuButtons->updateShowing();
     }
 
-    const qreal left = leftOffset();
-    const qreal right = rightOffset();
+    // Klassy-style side margins between the outer buttons and the window sides.
+    const qreal left = leftOffset() + (m_internalSettings ? m_internalSettings->titleBarLeftMargin() : 5);
+    const qreal right = rightOffset() + (m_internalSettings ? m_internalSettings->titleBarRightMargin() : 5);
     const qreal top = topOffset();
 
     if (m_menuButtons) {
@@ -855,14 +881,14 @@ void Decoration::updateButtonsGeometry()
 
     // Left
     if (m_leftButtons) {
+        m_leftButtons->setSpacing(m_internalSettings->buttonSpacingLeft());
         m_leftButtons->setPos(QPointF(left, top));
-        m_leftButtons->setSpacing(0);
     }
 
     // Right
     if (m_rightButtons) {
+        m_rightButtons->setSpacing(m_internalSettings->buttonSpacingRight());
         m_rightButtons->setPos(QPointF(size().width() - right - m_rightButtons->geometry().width(), top));
-        m_rightButtons->setSpacing(0);
     }
 
     // Menu
@@ -1165,24 +1191,30 @@ bool Decoration::showCaptionOnHover() const
     return m_internalSettings ? m_internalSettings->showCaptionOnHover() : false;
 }
 
-qreal Decoration::buttonPadding() const
+qreal Decoration::buttonBaseSize() const
 {
-    const qreal baseUnit = m_tabletMode ? settings()->gridUnit() * 2 : settings()->gridUnit();
-    switch (m_internalSettings->buttonSize()) {
-    case InternalSettings::ButtonVeryTiny:
-        return baseUnit * 0.2;
-    case InternalSettings::ButtonTiny:
-        return baseUnit * 0.4;
-    case InternalSettings::ButtonSmall:
-        return baseUnit * 0.5;
-    default:
-    case InternalSettings::ButtonDefault:
-        return baseUnit * 0.6;
-    case InternalSettings::ButtonLarge:
-        return baseUnit * 0.8;
-    case InternalSettings::ButtonVeryLarge:
-        return baseUnit * 1.0;
+    // Button size in pixels (Klassy "IconMedium" = 20px); the glyph uses 90% of it.
+    // Tablet mode doubles it, as Material does for its touch targets.
+    const qreal size = m_internalSettings ? m_internalSettings->buttonBaseSize() : 20;
+    return m_tabletMode ? size * 2 : size;
+}
+
+qreal Decoration::titleBarMarginScale() const
+{
+    if (m_internalSettings && window()->isMaximized()) {
+        return m_internalSettings->percentMaximizedTopBottomMargins() / 100.0;
     }
+    return 1.0;
+}
+
+qreal Decoration::titleBarTopMargin() const
+{
+    return (m_internalSettings ? m_internalSettings->titleBarTopMargin() : 7.5) * titleBarMarginScale();
+}
+
+qreal Decoration::titleBarBottomMargin() const
+{
+    return (m_internalSettings ? m_internalSettings->titleBarBottomMargin() : 7.5) * titleBarMarginScale();
 }
 
 qreal Decoration::titleBarHeight() const
@@ -1191,7 +1223,8 @@ qreal Decoration::titleBarHeight() const
         return 0;
     }
     const QFontMetricsF fontMetrics(settings()->font());
-    const qreal height = buttonPadding()*2 + fontMetrics.height();
+    const qreal contentHeight = qMax(fontMetrics.height(), buttonBaseSize());
+    const qreal height = titleBarTopMargin() + contentHeight + titleBarBottomMargin();
     // The preview fills its client background using integer coordinates.
     // Keep its titlebar height integral so the thumbnail has no uncovered strips.
     return property("visualParent").isValid() ? qCeil(height) : height;

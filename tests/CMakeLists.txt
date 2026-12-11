@@ -34,7 +34,7 @@ target_link_libraries(menumnemonics_test PRIVATE Qt6::Widgets Qt6::Test KF6::Wid
 add_test(NAME menumnemonics COMMAND menumnemonics_test)
 set_tests_properties(menumnemonics PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-add_executable(tilingpopup_test TilingPopupTest.cc ../src/TilingPopup.cc ../src/TilingZoneButton.cc ../src/DrawHelper.cc)
+add_executable(tilingpopup_test TilingPopupTest.cc ../src/TilingPopup.cc ../src/TilingZoneButton.cc ../src/DrawHelper.cc ../src/TilingLayoutParser.cc)
 set_target_properties(tilingpopup_test PROPERTIES AUTOMOC ON)
 target_include_directories(tilingpopup_test PRIVATE ../src)
 target_link_libraries(tilingpopup_test PRIVATE Qt6::Widgets Qt6::Test KF6::I18n)

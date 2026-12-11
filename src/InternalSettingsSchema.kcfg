@@ -1,20 +1,77 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
-    <kcfgfile name="kdecoration_materialrc"/>
+    <kcfgfile name="kdecoration_chiyukirc"/>
 
     <group name="Windeco">
 
-        <!-- button size -->
-        <entry name="ButtonSize" type="Enum">
-            <choices>
-                <choice name="ButtonVeryTiny" />
-                <choice name="ButtonTiny" />
-                <choice name="ButtonSmall" />
-                <choice name="ButtonDefault" />
-                <choice name="ButtonLarge" />
-                <choice name="ButtonVeryLarge" />
-            </choices>
-            <default>ButtonDefault</default>
+        <!-- button size (pixels): glyph box, base button width, minimum titlebar content height -->
+        <entry name="ButtonBaseSize" type="Int">
+            <default>20</default>
+            <min>10</min>
+            <max>64</max>
+        </entry>
+
+        <!-- titlebar spacing (pixels, Klassy-style) -->
+        <entry name="TitleBarTopMargin" type="Double">
+            <default>7.5</default>
+            <min>0</min>
+            <max>30</max>
+        </entry>
+        <entry name="TitleBarBottomMargin" type="Double">
+            <default>7.5</default>
+            <min>0</min>
+            <max>30</max>
+        </entry>
+        <entry name="PercentMaximizedTopBottomMargins" type="Int">
+            <default>70</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+
+        <!-- space between the outer buttons and the window sides (pixels) -->
+        <entry name="TitleBarLeftMargin" type="Int">
+            <default>5</default>
+            <min>0</min>
+            <max>60</max>
+        </entry>
+        <entry name="TitleBarRightMargin" type="Int">
+            <default>5</default>
+            <min>0</min>
+            <max>60</max>
+        </entry>
+
+        <!-- button sizing (pixels, Klassy-style full-height buttons) -->
+        <entry name="ButtonWidthMarginLeft" type="Int">
+            <default>15</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+        <entry name="ButtonWidthMarginRight" type="Int">
+            <default>25</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+        <entry name="ButtonSpacingLeft" type="Int">
+            <default>5</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+        <entry name="ButtonSpacingRight" type="Int">
+            <default>5</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+
+        <!-- Chiyuki button background (Maui CSD style) -->
+        <entry name="ButtonCornerRadius" type="Int">
+            <default>8</default>
+            <min>0</min>
+            <max>30</max>
+        </entry>
+        <entry name="ButtonBackgroundVerticalInset" type="Double">
+            <default>3</default>
+            <min>0</min>
+            <max>30</max>
         </entry>
 
         <!-- corner radius -->
@@ -183,6 +240,16 @@
             <default>750</default>
             <min>500</min>
             <max>5000</max>
+        </entry>
+
+        <!-- MouseTiler-style layouts for the tiling popup, see TilingLayoutParser.h -->
+        <entry name="TilingLayouts" type="String">
+            <default>2x1;1x2;SPECIAL_KWIN_CUSTOM;2x2</default>
+        </entry>
+        <entry name="TilingLayoutColumns" type="Int">
+            <default>2</default>
+            <min>1</min>
+            <max>8</max>
         </entry>
 
         <entry name="DragFromButtonsEnabled" type="Bool">

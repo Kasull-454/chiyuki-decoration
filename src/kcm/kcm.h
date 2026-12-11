@@ -18,6 +18,8 @@ namespace Material
 class InternalSettings;
 }
 
+namespace Material { class TilingLayoutPreview; }
+
 class MaterialDecorationKCM : public KCModule
 {
     Q_OBJECT
@@ -41,4 +43,8 @@ private:
     void updateUI();
     void updateWindowManagementAvailability();
     void loadUIFromSettings(const Material::InternalSettings &settings);
+    void updateTilingLayoutPreview();
+    void importMouseTilerLayouts();
+
+    Material::TilingLayoutPreview *m_tilingLayoutPreview = nullptr;
 };

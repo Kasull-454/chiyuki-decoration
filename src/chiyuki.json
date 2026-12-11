@@ -1,14 +1,14 @@
 {
     "KPlugin": {
-        "Description": "Window decoration",
+        "Description": "Window decoration with Chiyuki (Maui CSD) buttons, forked from Material",
         "EnabledByDefault": true,
-        "Id": "com.github.guiodic.material",
-        "Name": "Material",
+        "Id": "moissanite.chiyuki",
+        "Name": "Chiyuki",
         "ServiceTypes": [
             "org.kde.kdecoration3"
         ]
     },
-    "X-KDE-ConfigModule": "materialdecoration_kcm",
+    "X-KDE-ConfigModule": "chiyukidecoration_kcm",
     "org.kde.kdecoration3": {
         "blur": true,
         "recommendedBorderSize": "None",

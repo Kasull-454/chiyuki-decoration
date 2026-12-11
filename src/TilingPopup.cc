@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "TilingPopup.h"
 #include "TilingZoneButton.h"
+#include "TilingLayoutParser.h"
 
 #include <KLocalizedString>
 #include <QApplication>
@@ -13,39 +14,66 @@
 namespace Material
 {
 
-QVector<TilingLayout> tilingLayouts()
+static QString zoneLabel(const QRectF &zone)
 {
-    const TilingZone left{{0, 0, .5, 1}, Qt::LeftEdge, i18nd("materialdecoration", "Left half")};
-    const TilingZone right{{.5, 0, .5, 1}, Qt::RightEdge, i18nd("materialdecoration", "Right half")};
-    const TilingZone top{{0, 0, 1, .5}, Qt::TopEdge, i18nd("materialdecoration", "Top half")};
-    const TilingZone bottom{{0, .5, 1, .5}, Qt::BottomEdge, i18nd("materialdecoration", "Bottom half")};
-    const TilingZone topLeft{{0, 0, .5, .5}, Qt::TopEdge | Qt::LeftEdge, i18nd("materialdecoration", "Top left quarter")};
-    const TilingZone topRight{{.5, 0, .5, .5}, Qt::TopEdge | Qt::RightEdge, i18nd("materialdecoration", "Top right quarter")};
-    const TilingZone bottomLeft{{0, .5, .5, .5}, Qt::BottomEdge | Qt::LeftEdge, i18nd("materialdecoration", "Bottom left quarter")};
-    const TilingZone bottomRight{{.5, .5, .5, .5}, Qt::BottomEdge | Qt::RightEdge, i18nd("materialdecoration", "Bottom right quarter")};
-    return {{left, right}, {top, bottom}, {}, {topLeft, topRight, bottomLeft, bottomRight}};
+    switch (int(quickTileEdges(zone))) {
+    case Qt::LeftEdge: return i18nd("materialdecoration", "Left half");
+    case Qt::RightEdge: return i18nd("materialdecoration", "Right half");
+    case Qt::TopEdge: return i18nd("materialdecoration", "Top half");
+    case Qt::BottomEdge: return i18nd("materialdecoration", "Bottom half");
+    case Qt::TopEdge | Qt::LeftEdge: return i18nd("materialdecoration", "Top left quarter");
+    case Qt::TopEdge | Qt::RightEdge: return i18nd("materialdecoration", "Top right quarter");
+    case Qt::BottomEdge | Qt::LeftEdge: return i18nd("materialdecoration", "Bottom left quarter");
+    case Qt::BottomEdge | Qt::RightEdge: return i18nd("materialdecoration", "Bottom right quarter");
+    default:
+        return i18nd("materialdecoration", "Zone %1%, %2% (%3% x %4%)",
+                     qRound(zone.x() * 100), qRound(zone.y() * 100),
+                     qRound(zone.width() * 100), qRound(zone.height() * 100));
+    }
 }
 
 TilingPopup::TilingPopup(QWidget *parent)
     : QMenu(parent)
 {
     setObjectName(QStringLiteral("materialTilingPopup"));
-    // Match NavigableMenu so the companion script can identify our popups.
+    // Same caption as Material so its companion script identifies our popups.
     setWindowTitle(QStringLiteral("com.github.guiodic.material-decoration.popup"));
     installEventFilter(this);
     setAccessibleName(i18nd("materialdecoration", "Window tiling layouts"));
+    setLayouts(defaultTilingLayouts(), 2);
+}
+
+void TilingPopup::setLayouts(const QString &text, int columns)
+{
+    columns = qMax(1, columns);
+    const QString key = text + QLatin1Char('|') + QString::number(columns);
+    if (key == m_layoutsKey) return;
+    m_layoutsKey = key;
+
+    selectKeyboardButton(-1);
+    m_buttons.clear();
+    m_previews.clear();
+    m_customPreview = nullptr;
+    m_customPlaceholder = nullptr;
+    // Deletes the previous panel together with its QWidgetAction.
+    clear();
+
+    auto layouts = parseTilingLayouts(text);
+    if (layouts.isEmpty()) layouts = parseTilingLayouts(defaultTilingLayouts());
+
     auto *panel = new QWidget(this);
     auto *grid = new QGridLayout(panel);
     const int unit = fontMetrics().height();
     const int gap = qMax(4, unit / 3);
     grid->setContentsMargins(gap, gap, gap, gap);
     grid->setSpacing(gap * 2);
-    const auto layouts = tilingLayouts();
     for (qsizetype i = 0; i < layouts.size(); ++i) {
         auto *preview = new QWidget(panel);
         preview->setFixedSize(unit * 8, unit * 5);
-        grid->addWidget(preview, int(i / 2), int(i % 2));
-        if (i == 2) {
+        grid->addWidget(preview, int(i / columns), int(i % columns));
+        m_previews.append(preview);
+        if (layouts[i].kwinCustom) {
+            if (m_customPreview) continue; // Only one live KWin layout.
             m_customPreview = preview;
             preview->setAccessibleName(i18nd("materialdecoration", "Custom tiling layout (Meta+T)"));
             m_customPlaceholder = new QLabel(i18nd("materialdecoration", "Custom layout unavailable"), preview);
@@ -53,13 +81,28 @@ TilingPopup::TilingPopup(QWidget *parent)
             m_customPlaceholder->setAlignment(Qt::AlignCenter);
             m_customPlaceholder->setWordWrap(true);
             m_customPlaceholder->setEnabled(false);
+            continue;
         }
-        for (const auto &zone : layouts[i]) m_buttons.append(createZone(preview, zone));
+        for (const auto &zone : layouts[i].zones) {
+            createZone(preview, {zone, quickTileEdges(zone), zoneLabel(zone)});
+        }
     }
 
     auto *action = new QWidgetAction(this);
     action->setDefaultWidget(panel);
     addAction(action);
+    updateButtonOrder();
+}
+
+void TilingPopup::updateButtonOrder()
+{
+    // Tab order follows the previews, then each preview's zones.
+    m_buttons.clear();
+    for (auto *preview : std::as_const(m_previews)) {
+        for (auto *button : preview->findChildren<TilingZoneButton *>(QString(), Qt::FindDirectChildrenOnly)) {
+            m_buttons.append(button);
+        }
+    }
 }
 
 TilingZoneButton *TilingPopup::createZone(QWidget *preview, const TilingZone &zone)
@@ -82,10 +125,11 @@ TilingZoneButton *TilingPopup::createZone(QWidget *preview, const TilingZone &zo
     button->setSquareCornersTiled(m_squareCornersTiled);
     button->setAnimationSettings(m_animationsEnabled, m_animationDuration);
     button->installEventFilter(this);
-    connect(button, &QToolButton::clicked, this, [this, edges = zone.edges, id = zone.customTileId] {
+    connect(button, &QToolButton::clicked, this, [this, edges = zone.edges, id = zone.customTileId, rect = zone.rect] {
         hide();
-        if (id.isEmpty()) Q_EMIT zoneSelected(edges);
-        else Q_EMIT customZoneSelected(id);
+        if (!id.isEmpty()) Q_EMIT customZoneSelected(id);
+        else if (edges) Q_EMIT zoneSelected(edges);
+        else Q_EMIT rectSelected(rect);
     });
     return button;
 }
@@ -93,16 +137,18 @@ TilingZoneButton *TilingPopup::createZone(QWidget *preview, const TilingZone &zo
 void TilingPopup::setCustomLayout(const CustomTilingLayout &layout)
 {
     selectKeyboardButton(-1);
-    for (qsizetype i = m_buttons.size(); i-- > 0;) {
-        if (m_buttons[i]->parentWidget() == m_customPreview) delete m_buttons.takeAt(i);
+    if (!m_customPreview) return;
+    for (auto *button : m_customPreview->findChildren<TilingZoneButton *>(QString(), Qt::FindDirectChildrenOnly)) {
+        delete button;
     }
     m_customPlaceholder->setVisible(layout.isEmpty());
-    int index = 4; // After the two fixed previews in the top row.
+    int index = 1;
     for (const auto &zone : layout) {
-        m_buttons.insert(index, createZone(m_customPreview, {zone.rect, {},
-                         i18nd("materialdecoration", "Custom tile %1", index - 3), zone.id}));
+        createZone(m_customPreview, {zone.rect, {},
+                   i18nd("materialdecoration", "Custom tile %1", index), zone.id});
         ++index;
     }
+    updateButtonOrder();
 }
 
 void TilingPopup::setAnimationSettings(bool enabled, int duration)

@@ -25,7 +25,7 @@ namespace Material
 {
       
     static const QLoggingCategory category("kdecoration.material");
-    static const QString s_configFilename = QStringLiteral("kdecoration_materialrc");
+    static const QString s_configFilename = QStringLiteral("kdecoration_chiyukirc");
     
     
     //--- Standard pen widths

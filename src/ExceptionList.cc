@@ -29,7 +29,20 @@ void copyInternalSettings(const InternalSettingsPtr &src, const InternalSettings
         return;
     }
     dst->setTitleAlignment(src->titleAlignment());
-    dst->setButtonSize(src->buttonSize());
+    dst->setButtonBaseSize(src->buttonBaseSize());
+    dst->setTitleBarTopMargin(src->titleBarTopMargin());
+    dst->setTitleBarBottomMargin(src->titleBarBottomMargin());
+    dst->setPercentMaximizedTopBottomMargins(src->percentMaximizedTopBottomMargins());
+    dst->setTilingLayouts(src->tilingLayouts());
+    dst->setTilingLayoutColumns(src->tilingLayoutColumns());
+    dst->setTitleBarLeftMargin(src->titleBarLeftMargin());
+    dst->setTitleBarRightMargin(src->titleBarRightMargin());
+    dst->setButtonWidthMarginLeft(src->buttonWidthMarginLeft());
+    dst->setButtonWidthMarginRight(src->buttonWidthMarginRight());
+    dst->setButtonSpacingLeft(src->buttonSpacingLeft());
+    dst->setButtonSpacingRight(src->buttonSpacingRight());
+    dst->setButtonCornerRadius(src->buttonCornerRadius());
+    dst->setButtonBackgroundVerticalInset(src->buttonBackgroundVerticalInset());
     dst->setActiveOpacity(src->activeOpacity());
     dst->setInactiveOpacity(src->inactiveOpacity());
     dst->setCornerRadius(src->cornerRadius());

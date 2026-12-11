@@ -8,6 +8,13 @@
 
 #include <ui_config.h>
 
+#include "../TilingLayoutParser.h"
+#include "TilingLayoutPreview.h"
+
+#include <KConfigGroup>
+#include <KSharedConfig>
+#include <QScrollArea>
+
 #include <KLocalizedString>
 #include <KPluginFactory>
 #include <KWindowSystem>
@@ -20,9 +27,10 @@
 #include <QIcon>
 #include <QLabel>
 #include <QTabBar>
+#include <QFontDatabase>
 
 
-K_PLUGIN_CLASS_WITH_JSON(MaterialDecorationKCM, "materialdecoration_kcm.json")
+K_PLUGIN_CLASS_WITH_JSON(MaterialDecorationKCM, "chiyukidecoration_kcm.json")
 
 MaterialDecorationKCM::MaterialDecorationKCM(QObject *parent, const KPluginMetaData &data)
     : KCModule(qobject_cast<QWidget*>(parent), data)
@@ -44,13 +52,6 @@ MaterialDecorationKCM::MaterialDecorationKCM(QObject *parent, const KPluginMetaD
                                          i18n("Right"),
                                          i18n("Hidden")});
 
-    m_ui->kcfg_ButtonSize->addItems({i18n("Very Tiny"),
-                                     i18n("Tiny"),
-                                     i18n("Small"),
-                                     i18n("Default"),
-                                     i18n("Large"),
-                                     i18n("Very Large")});
-
     m_ui->kcfg_ShadowSize->addItems({i18n("None"),
                                      i18n("Small"),
                                      i18n("Medium"),
@@ -62,6 +63,19 @@ MaterialDecorationKCM::MaterialDecorationKCM(QObject *parent, const KPluginMetaD
 
     m_ui->longPressInfoButton->setIcon(QIcon::fromTheme(QStringLiteral("dialog-information")));
 
+    // Tiling layouts: live preview below the editor.
+    m_tilingLayoutPreview = new Material::TilingLayoutPreview;
+    auto *previewArea = new QScrollArea(m_ui->tilingLayoutsTab);
+    previewArea->setWidget(m_tilingLayoutPreview);
+    previewArea->setWidgetResizable(false);
+    previewArea->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
+    previewArea->setFrameShape(QFrame::NoFrame);
+    m_ui->tilingLayoutsLayout->insertWidget(m_ui->tilingLayoutsLayout->count() - 1, previewArea, 1);
+    m_ui->importMouseTilerButton->setIcon(QIcon::fromTheme(QStringLiteral("document-import")));
+    m_ui->resetTilingLayoutsButton->setIcon(QIcon::fromTheme(QStringLiteral("edit-reset")));
+    QFont fixed = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    m_ui->kcfg_TilingLayouts->setFont(fixed);
+
     setupConnections();
 }
 
@@ -70,7 +84,18 @@ MaterialDecorationKCM::~MaterialDecorationKCM() = default;
 void MaterialDecorationKCM::setupConnections()
 {
     connect(m_ui->kcfg_TitleAlignment, &QComboBox::currentIndexChanged, this, &MaterialDecorationKCM::updateChanged);
-    connect(m_ui->kcfg_ButtonSize, &QComboBox::currentIndexChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_ButtonBaseSize, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_TitleBarTopMargin, &QDoubleSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_TitleBarBottomMargin, &QDoubleSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_PercentMaximizedTopBottomMargins, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_ButtonWidthMarginLeft, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_ButtonWidthMarginRight, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_ButtonSpacingLeft, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_ButtonSpacingRight, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_TitleBarLeftMargin, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_TitleBarRightMargin, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_ButtonCornerRadius, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_ButtonBackgroundVerticalInset, &QDoubleSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_ActiveOpacity, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_InactiveOpacity, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_CornerRadius, &QSpinBox::valueChanged, this, &MaterialDecorationKCM::updateChanged);
@@ -141,6 +166,19 @@ void MaterialDecorationKCM::setupConnections()
     connect(m_ui->kcfg_TilingPopupHoverEnabled, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_TilingPopupHoverEnabled, &QCheckBox::toggled, m_ui->kcfg_TilingPopupHoverDelay, &QWidget::setEnabled);
     connect(m_ui->kcfg_TilingPopupHoverDelay, qOverload<int>(&QSpinBox::valueChanged), this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_TilingLayouts, &QPlainTextEdit::textChanged, this, [this] {
+        updateTilingLayoutPreview();
+        updateChanged();
+    });
+    connect(m_ui->kcfg_TilingLayoutColumns, qOverload<int>(&QSpinBox::valueChanged), this, [this] {
+        updateTilingLayoutPreview();
+        updateChanged();
+    });
+    connect(m_ui->importMouseTilerButton, &QPushButton::clicked, this, &MaterialDecorationKCM::importMouseTilerLayouts);
+    connect(m_ui->resetTilingLayoutsButton, &QPushButton::clicked, this, [this] {
+        m_ui->kcfg_TilingLayouts->setPlainText(Material::defaultTilingLayouts());
+        m_ui->kcfg_TilingLayoutColumns->setValue(2);
+    });
     connect(m_ui->kcfg_LongPressEnabled, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_LongPressEnabled, &QCheckBox::toggled, m_ui->kcfg_LongPressDuration, &QWidget::setEnabled);
     connect(m_ui->kcfg_LongPressDuration, qOverload<int>(&QSpinBox::valueChanged), this, &MaterialDecorationKCM::updateChanged);
@@ -169,7 +207,18 @@ void MaterialDecorationKCM::load()
 void MaterialDecorationKCM::loadUIFromSettings(const Material::InternalSettings &settings)
 {
     m_ui->kcfg_TitleAlignment->setCurrentIndex(settings.titleAlignment());
-    m_ui->kcfg_ButtonSize->setCurrentIndex(settings.buttonSize());
+    m_ui->kcfg_ButtonBaseSize->setValue(settings.buttonBaseSize());
+    m_ui->kcfg_TitleBarTopMargin->setValue(settings.titleBarTopMargin());
+    m_ui->kcfg_TitleBarBottomMargin->setValue(settings.titleBarBottomMargin());
+    m_ui->kcfg_PercentMaximizedTopBottomMargins->setValue(settings.percentMaximizedTopBottomMargins());
+    m_ui->kcfg_ButtonWidthMarginLeft->setValue(settings.buttonWidthMarginLeft());
+    m_ui->kcfg_ButtonWidthMarginRight->setValue(settings.buttonWidthMarginRight());
+    m_ui->kcfg_ButtonSpacingLeft->setValue(settings.buttonSpacingLeft());
+    m_ui->kcfg_ButtonSpacingRight->setValue(settings.buttonSpacingRight());
+    m_ui->kcfg_TitleBarLeftMargin->setValue(settings.titleBarLeftMargin());
+    m_ui->kcfg_TitleBarRightMargin->setValue(settings.titleBarRightMargin());
+    m_ui->kcfg_ButtonCornerRadius->setValue(settings.buttonCornerRadius());
+    m_ui->kcfg_ButtonBackgroundVerticalInset->setValue(settings.buttonBackgroundVerticalInset());
     m_ui->kcfg_ActiveOpacity->setValue(qRound(settings.activeOpacity() * 100));
     m_ui->kcfg_InactiveOpacity->setValue(qRound(settings.inactiveOpacity() * 100));
     m_ui->kcfg_CornerRadius->setValue(settings.cornerRadius());
@@ -215,6 +264,9 @@ void MaterialDecorationKCM::loadUIFromSettings(const Material::InternalSettings 
 
     m_ui->kcfg_TilingPopupHoverEnabled->setChecked(settings.tilingPopupHoverEnabled());
     m_ui->kcfg_TilingPopupHoverDelay->setValue(settings.tilingPopupHoverDelay());
+    m_ui->kcfg_TilingLayouts->setPlainText(Material::tilingLayoutsForEditing(settings.tilingLayouts()));
+    m_ui->kcfg_TilingLayoutColumns->setValue(settings.tilingLayoutColumns());
+    updateTilingLayoutPreview();
     m_ui->kcfg_TilingPopupHoverDelay->setEnabled(settings.tilingPopupHoverEnabled());
     m_ui->kcfg_LongPressEnabled->setChecked(settings.longPressEnabled());
     m_ui->kcfg_LongPressDuration->setValue(settings.longPressDuration());
@@ -248,7 +300,18 @@ void MaterialDecorationKCM::save()
     m_ui->exceptionsWidget->save();
 
     m_settings->setTitleAlignment(m_ui->kcfg_TitleAlignment->currentIndex());
-    m_settings->setButtonSize(m_ui->kcfg_ButtonSize->currentIndex());
+    m_settings->setButtonBaseSize(m_ui->kcfg_ButtonBaseSize->value());
+    m_settings->setTitleBarTopMargin(m_ui->kcfg_TitleBarTopMargin->value());
+    m_settings->setTitleBarBottomMargin(m_ui->kcfg_TitleBarBottomMargin->value());
+    m_settings->setPercentMaximizedTopBottomMargins(m_ui->kcfg_PercentMaximizedTopBottomMargins->value());
+    m_settings->setButtonWidthMarginLeft(m_ui->kcfg_ButtonWidthMarginLeft->value());
+    m_settings->setButtonWidthMarginRight(m_ui->kcfg_ButtonWidthMarginRight->value());
+    m_settings->setButtonSpacingLeft(m_ui->kcfg_ButtonSpacingLeft->value());
+    m_settings->setButtonSpacingRight(m_ui->kcfg_ButtonSpacingRight->value());
+    m_settings->setTitleBarLeftMargin(m_ui->kcfg_TitleBarLeftMargin->value());
+    m_settings->setTitleBarRightMargin(m_ui->kcfg_TitleBarRightMargin->value());
+    m_settings->setButtonCornerRadius(m_ui->kcfg_ButtonCornerRadius->value());
+    m_settings->setButtonBackgroundVerticalInset(m_ui->kcfg_ButtonBackgroundVerticalInset->value());
     m_settings->setActiveOpacity(static_cast<double>(m_ui->kcfg_ActiveOpacity->value()) / 100.0);
     m_settings->setInactiveOpacity(static_cast<double>(m_ui->kcfg_InactiveOpacity->value()) / 100.0);
     m_settings->setCornerRadius(m_ui->kcfg_CornerRadius->value());
@@ -281,6 +344,8 @@ void MaterialDecorationKCM::save()
 
     m_settings->setTilingPopupHoverEnabled(m_ui->kcfg_TilingPopupHoverEnabled->isChecked());
     m_settings->setTilingPopupHoverDelay(m_ui->kcfg_TilingPopupHoverDelay->value());
+    m_settings->setTilingLayouts(Material::tilingLayoutsForEditing(m_ui->kcfg_TilingLayouts->toPlainText()));
+    m_settings->setTilingLayoutColumns(m_ui->kcfg_TilingLayoutColumns->value());
     m_settings->setLongPressEnabled(m_ui->kcfg_LongPressEnabled->isChecked());
     m_settings->setLongPressDuration(m_ui->kcfg_LongPressDuration->value());
 
@@ -327,8 +392,21 @@ void MaterialDecorationKCM::defaults()
 
 bool MaterialDecorationKCM::isChanged() const
 {
+    if (Material::tilingLayoutsForEditing(m_ui->kcfg_TilingLayouts->toPlainText()) != Material::tilingLayoutsForEditing(m_settings->tilingLayouts())) return true;
+    if (m_ui->kcfg_TilingLayoutColumns->value() != m_settings->tilingLayoutColumns()) return true;
     if (m_ui->kcfg_TitleAlignment->currentIndex() != m_settings->titleAlignment()) return true;
-    if (m_ui->kcfg_ButtonSize->currentIndex() != m_settings->buttonSize()) return true;
+    if (m_ui->kcfg_ButtonBaseSize->value() != m_settings->buttonBaseSize()) return true;
+    if (!qFuzzyCompare(m_ui->kcfg_TitleBarTopMargin->value(), m_settings->titleBarTopMargin())) return true;
+    if (!qFuzzyCompare(m_ui->kcfg_TitleBarBottomMargin->value(), m_settings->titleBarBottomMargin())) return true;
+    if (m_ui->kcfg_PercentMaximizedTopBottomMargins->value() != m_settings->percentMaximizedTopBottomMargins()) return true;
+    if (m_ui->kcfg_ButtonWidthMarginLeft->value() != m_settings->buttonWidthMarginLeft()) return true;
+    if (m_ui->kcfg_ButtonWidthMarginRight->value() != m_settings->buttonWidthMarginRight()) return true;
+    if (m_ui->kcfg_ButtonSpacingLeft->value() != m_settings->buttonSpacingLeft()) return true;
+    if (m_ui->kcfg_ButtonSpacingRight->value() != m_settings->buttonSpacingRight()) return true;
+    if (m_ui->kcfg_TitleBarLeftMargin->value() != m_settings->titleBarLeftMargin()) return true;
+    if (m_ui->kcfg_TitleBarRightMargin->value() != m_settings->titleBarRightMargin()) return true;
+    if (m_ui->kcfg_ButtonCornerRadius->value() != m_settings->buttonCornerRadius()) return true;
+    if (!qFuzzyCompare(m_ui->kcfg_ButtonBackgroundVerticalInset->value(), m_settings->buttonBackgroundVerticalInset())) return true;
     if (m_ui->kcfg_ActiveOpacity->value() != qRound(m_settings->activeOpacity() * 100)) return true;
     if (m_ui->kcfg_InactiveOpacity->value() != qRound(m_settings->inactiveOpacity() * 100)) return true;
     if (m_ui->kcfg_CornerRadius->value() != m_settings->cornerRadius()) return true;
@@ -381,3 +459,42 @@ void MaterialDecorationKCM::updateChanged()
 }
 
 #include "kcm.moc"
+
+void MaterialDecorationKCM::updateTilingLayoutPreview()
+{
+    if (!m_tilingLayoutPreview) return;
+    const QString text = m_ui->kcfg_TilingLayouts->toPlainText();
+    m_tilingLayoutPreview->setLayouts(text, m_ui->kcfg_TilingLayoutColumns->value());
+    m_tilingLayoutPreview->adjustSize();
+
+    int lines = 0;
+    for (const auto &line : Material::tilingLayoutsForEditing(text).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+        if (!line.startsWith(QLatin1Char('#'))) ++lines;
+    }
+    const int valid = m_tilingLayoutPreview->layoutCount();
+    if (valid == 0) {
+        m_ui->tilingLayoutsStatus->setText(i18nd("materialdecoration", "No valid layout: the popup will use the defaults."));
+    } else if (valid < lines) {
+        m_ui->tilingLayoutsStatus->setText(i18nd("materialdecoration", "%1 of %2 lines are valid layouts; the others are ignored.", valid, lines));
+    } else {
+        m_ui->tilingLayoutsStatus->setText(i18ndp("materialdecoration", "%1 layout", "%1 layouts", valid));
+    }
+}
+
+void MaterialDecorationKCM::importMouseTilerLayouts()
+{
+    const auto group = KSharedConfig::openConfig(QStringLiteral("kwinrc"))->group(QStringLiteral("Script-mousetiler"));
+    const QString source = group.readEntry("popupLayout", QString());
+    QStringList imported;
+    for (const auto &line : source.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+        // Keep plain zone layouts only; MouseTiler actions have no equivalent here.
+        if (!Material::parseTilingLayouts(line).isEmpty()) imported.append(line.trimmed());
+    }
+    if (imported.isEmpty()) {
+        m_ui->tilingLayoutsStatus->setText(i18nd("materialdecoration", "No MouseTiler popup layouts found in kwinrc."));
+        return;
+    }
+    // Keep KWin's live custom layout available after the import.
+    imported.append(QStringLiteral("SPECIAL_KWIN_CUSTOM"));
+    m_ui->kcfg_TilingLayouts->setPlainText(imported.join(QLatin1Char('\n')));
+}
