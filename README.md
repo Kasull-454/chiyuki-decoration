@@ -19,6 +19,10 @@ barra del titolo e popup di affiancamento.
   glifi su griglia 16×16, tratto 1,35 con estremi arrotondati. Gli altri pulsanti di KWin
   (tieni sotto, su tutti i desktop, arrotola, aiuto, menu dell'app, escludi dalla cattura) sono
   disegnati con lo stesso stile.
+- **Icone dal tema** (facoltativo, come in Klassy). Al posto dei glifi MyGo i pulsanti possono
+  usare le icone del tema di sistema (`window-close`, `window-maximize`, `window-pin`… nella
+  versione `-symbolic` se c'è), alla stessa dimensione e con il colore del testo; un'opzione
+  ricolora anche le icone a colori. Se il tema non ha l'icona di un pulsante, resta il glifo MyGo.
 - **Quattro taglie.** S (80%), M (100%), L (125%), XL (150%). A M un pulsante è 28×26 px con
   icona da 16 px, raggio 6 e 2 px di spazio tra i pulsanti; le misure sono arrotondate ai pixel
   fisici dello schermo.

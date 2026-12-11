@@ -47,6 +47,7 @@ MaterialDecorationKCM::MaterialDecorationKCM(QObject *parent, const KPluginMetaD
 
     // Populate combo boxes
     m_ui->kcfg_ControlSize->addItems({i18n("S (80%)"), i18n("M (100%)"), i18n("L (125%)"), i18n("XL (150%)")});
+    m_ui->kcfg_ButtonIconStyle->addItems({i18n("MyGo"), i18n("System icon theme")});
     m_ui->kcfg_TitleBarStyle->addItems({i18n("Material (opacity below)"), i18n("Breeze NG (Soft, Glass or Aurora)")});
     m_ui->kcfg_TitleAlignment->addItems({i18n("Left"),
                                          i18n("Center"),
@@ -87,6 +88,11 @@ void MaterialDecorationKCM::setupConnections()
 {
     connect(m_ui->kcfg_TitleAlignment, &QComboBox::currentIndexChanged, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_ControlSize, &QComboBox::currentIndexChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_ButtonIconStyle, &QComboBox::currentIndexChanged, this, &MaterialDecorationKCM::updateChanged);
+    connect(m_ui->kcfg_ButtonIconStyle, &QComboBox::currentIndexChanged, this, [this](int index) {
+        m_ui->kcfg_ForceColorizeSystemIcons->setEnabled(index == Material::InternalSettings::IconStyleSystemTheme);
+    });
+    connect(m_ui->kcfg_ForceColorizeSystemIcons, &QCheckBox::toggled, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_TitleBarStyle, &QComboBox::currentIndexChanged, this, &MaterialDecorationKCM::updateChanged);
     connect(m_ui->kcfg_TitleBarStyle, &QComboBox::currentIndexChanged, this, [this](int index) {
         m_ui->kcfg_ActiveOpacity->setEnabled(index == 0);
@@ -204,6 +210,9 @@ void MaterialDecorationKCM::loadUIFromSettings(const Material::InternalSettings 
 {
     m_ui->kcfg_TitleAlignment->setCurrentIndex(settings.titleAlignment());
     m_ui->kcfg_ControlSize->setCurrentIndex(settings.controlSize());
+    m_ui->kcfg_ButtonIconStyle->setCurrentIndex(settings.buttonIconStyle());
+    m_ui->kcfg_ForceColorizeSystemIcons->setChecked(settings.forceColorizeSystemIcons());
+    m_ui->kcfg_ForceColorizeSystemIcons->setEnabled(settings.buttonIconStyle() == Material::InternalSettings::IconStyleSystemTheme);
     m_ui->kcfg_TitleBarStyle->setCurrentIndex(settings.titleBarStyle());
     m_ui->kcfg_ActiveOpacity->setEnabled(settings.titleBarStyle() == 0);
     m_ui->kcfg_InactiveOpacity->setEnabled(settings.titleBarStyle() == 0);
@@ -289,6 +298,8 @@ void MaterialDecorationKCM::save()
 
     m_settings->setTitleAlignment(m_ui->kcfg_TitleAlignment->currentIndex());
     m_settings->setControlSize(m_ui->kcfg_ControlSize->currentIndex());
+    m_settings->setButtonIconStyle(m_ui->kcfg_ButtonIconStyle->currentIndex());
+    m_settings->setForceColorizeSystemIcons(m_ui->kcfg_ForceColorizeSystemIcons->isChecked());
     m_settings->setTitleBarStyle(m_ui->kcfg_TitleBarStyle->currentIndex());
     m_settings->setActiveOpacity(static_cast<double>(m_ui->kcfg_ActiveOpacity->value()) / 100.0);
     m_settings->setInactiveOpacity(static_cast<double>(m_ui->kcfg_InactiveOpacity->value()) / 100.0);
@@ -374,6 +385,8 @@ bool MaterialDecorationKCM::isChanged() const
     if (m_ui->kcfg_TilingLayoutColumns->value() != m_settings->tilingLayoutColumns()) return true;
     if (m_ui->kcfg_TitleAlignment->currentIndex() != m_settings->titleAlignment()) return true;
     if (m_ui->kcfg_ControlSize->currentIndex() != m_settings->controlSize()) return true;
+    if (m_ui->kcfg_ButtonIconStyle->currentIndex() != m_settings->buttonIconStyle()) return true;
+    if (m_ui->kcfg_ForceColorizeSystemIcons->isChecked() != m_settings->forceColorizeSystemIcons()) return true;
     if (m_ui->kcfg_TitleBarStyle->currentIndex() != m_settings->titleBarStyle()) return true;
     if (m_ui->kcfg_ActiveOpacity->value() != qRound(m_settings->activeOpacity() * 100)) return true;
     if (m_ui->kcfg_InactiveOpacity->value() != qRound(m_settings->inactiveOpacity() * 100)) return true;

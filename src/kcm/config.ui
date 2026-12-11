@@ -87,13 +87,40 @@ and Close keeps the same gap from the top and right edges.</string>
         <widget class="QComboBox" name="kcfg_ControlSize"/>
        </item>
        <item row="2" column="0">
+        <widget class="QLabel" name="buttonIconStyleLabel">
+         <property name="text">
+          <string>Button icons</string>
+         </property>
+        </widget>
+       </item>
+       <item row="2" column="1">
+        <widget class="QComboBox" name="kcfg_ButtonIconStyle">
+         <property name="toolTip">
+          <string>MyGo draws the buttons' own glyphs. System icon theme uses the theme's
+window-close, window-maximize, window-pin... icons (the -symbolic ones when available);
+a button whose icon the theme lacks keeps its MyGo glyph.</string>
+         </property>
+        </widget>
+       </item>
+       <item row="3" column="1">
+        <widget class="QCheckBox" name="kcfg_ForceColorizeSystemIcons">
+         <property name="text">
+          <string>Colour all theme icons like the button text</string>
+         </property>
+         <property name="toolTip">
+          <string>Symbolic icons already follow the text colour. This also recolours
+full-colour icons, keeping only their shape.</string>
+         </property>
+        </widget>
+       </item>
+       <item row="4" column="0">
         <widget class="QLabel" name="titleBarStyleLabel">
          <property name="text">
           <string>Title bar colour</string>
          </property>
         </widget>
        </item>
-       <item row="2" column="1">
+       <item row="4" column="1">
         <widget class="QComboBox" name="kcfg_TitleBarStyle">
          <property name="toolTip">
           <string>Breeze NG: the title bar takes the look chosen in Breeze NG's settings
@@ -103,7 +130,7 @@ The opacity settings below apply only to Material.</string>
          </property>
         </widget>
        </item>
-       <item row="3" column="0">
+       <item row="5" column="0">
         <widget class="QLabel" name="label_3">
          <property name="text">
           <string>Active window opacity</string>
@@ -114,7 +141,7 @@ Does not change the opacity of the window contents.</string>
          </property>
         </widget>
        </item>
-       <item row="3" column="1">
+       <item row="5" column="1">
         <widget class="QSpinBox" name="kcfg_ActiveOpacity">
          <property name="suffix">
           <string>%</string>
@@ -131,7 +158,7 @@ Does not change the opacity of the window contents.</string>
          </property>
         </widget>
        </item>
-       <item row="4" column="0">
+       <item row="6" column="0">
         <widget class="QLabel" name="label_4">
          <property name="text">
           <string>Inactive window opacity</string>
@@ -142,7 +169,7 @@ Does not change the opacity of the window contents.</string>
          </property>
         </widget>
        </item>
-       <item row="4" column="1">
+       <item row="6" column="1">
         <widget class="QSpinBox" name="kcfg_InactiveOpacity">
          <property name="suffix">
           <string>%</string>
@@ -159,14 +186,14 @@ Does not change the opacity of the window contents.</string>
          </property>
         </widget>
        </item>
-       <item row="5" column="0">
+       <item row="7" column="0">
         <widget class="QLabel" name="label_10">
          <property name="text">
           <string>Corner radius</string>
          </property>
         </widget>
        </item>
-       <item row="5" column="1">
+       <item row="7" column="1">
         <widget class="QSpinBox" name="kcfg_CornerRadius">
          <property name="suffix">
           <string>px</string>
@@ -179,7 +206,7 @@ Does not change the opacity of the window contents.</string>
          </property>
         </widget>
        </item>
-       <item row="6" column="1">
+       <item row="8" column="1">
         <widget class="QCheckBox" name="kcfg_BottomCorners">
          <property name="text">
           <string>Round bottom corners</string>
@@ -189,7 +216,7 @@ Does not change the opacity of the window contents.</string>
          </property>
         </widget>
        </item>
-       <item row="7" column="1">
+       <item row="9" column="1">
         <widget class="QCheckBox" name="kcfg_SquareCornersTiled">
          <property name="text">
           <string>Don't round corners for tiled windows</string>
@@ -203,7 +230,7 @@ Floating windows keep the configured corner rounding.</string>
          </property>
         </widget>
        </item>
-       <item row="8" column="1">
+       <item row="10" column="1">
         <widget class="QCheckBox" name="kcfg_UseCustomBorderColors">
          <property name="text">
           <string>Use custom border and outline colors</string>
@@ -214,7 +241,7 @@ When disabled, uses the frame color from the window color scheme.</string>
          </property>
         </widget>
        </item>
-       <item row="9" column="1">
+       <item row="11" column="1">
         <layout class="QHBoxLayout" name="kcfg_ActiveBorderColorIndentLayout">
          <item>
           <spacer name="kcfg_ActiveBorderColorIndentSpacer">
@@ -270,7 +297,7 @@ Also applies to the outline.</string>
          </item>
         </layout>
        </item>
-       <item row="11" column="1">
+       <item row="13" column="1">
         <widget class="QCheckBox" name="kcfg_OutlineActive">
          <property name="text">
           <string>Paint a thin outline around the window</string>
@@ -282,7 +309,7 @@ The outline stays opaque even when the decoration is transparent.</string>
          </property>
         </widget>
        </item>
-       <item row="13" column="1">
+       <item row="15" column="1">
         <widget class="QCheckBox" name="kcfg_HideCaptionWhenLimitedSpace">
          <property name="text">
           <string>Hide window title when space is limited</string>
@@ -294,7 +321,7 @@ When disabled, keeps the title visible and shortens it as needed.</string>
          </property>
         </widget>
        </item>
-       <item row="14" column="1">
+       <item row="16" column="1">
         <layout class="QHBoxLayout" name="kcfg_MinWidthForCaptionIndentLayout">
          <item>
           <spacer name="kcfg_MinWidthForCaptionIndentSpacer">
@@ -340,7 +367,7 @@ Only applies when hiding the title for limited space is enabled.</string>
          </item>
         </layout>
        </item>
-       <item row="15" column="1">
+       <item row="17" column="1">
         <widget class="QCheckBox" name="kcfg_ShowCaptionOnHover">
          <property name="text">
           <string>Show window title on mouse over</string>
@@ -352,14 +379,14 @@ Requires the application menu to be always visible.</string>
          </property>
         </widget>
        </item>
-       <item row="16" column="1">
+       <item row="18" column="1">
         <widget class="QCheckBox" name="kcfg_AnimationsEnabled">
          <property name="text">
           <string>Enable animations</string>
          </property>
         </widget>
        </item>
-       <item row="17" column="1">
+       <item row="19" column="1">
         <layout class="QHBoxLayout" name="kcfg_AnimationsDurationIndentLayout">
          <item>
           <spacer name="kcfg_AnimationsDurationIndentSpacer">

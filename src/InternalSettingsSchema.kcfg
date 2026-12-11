@@ -25,6 +25,19 @@
             <default>ControlMedium</default>
         </entry>
 
+        <!-- Button icons: the MyGo glyphs or the system icon theme's window-* icons (as Klassy) -->
+        <entry name="ButtonIconStyle" type="Enum">
+            <choices>
+                <choice name="IconStyleMyGo" />
+                <choice name="IconStyleSystemTheme" />
+            </choices>
+            <default>IconStyleMyGo</default>
+        </entry>
+        <!-- Recolour every theme icon with the button text colour, not just symbolic ones -->
+        <entry name="ForceColorizeSystemIcons" type="Bool">
+            <default>false</default>
+        </entry>
+
         <!-- corner radius -->
         <entry name="CornerRadius" type="Int">
             <default>6</default>

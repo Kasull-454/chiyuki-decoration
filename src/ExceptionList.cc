@@ -30,6 +30,8 @@ void copyInternalSettings(const InternalSettingsPtr &src, const InternalSettings
     }
     dst->setTitleAlignment(src->titleAlignment());
     dst->setControlSize(src->controlSize());
+    dst->setButtonIconStyle(src->buttonIconStyle());
+    dst->setForceColorizeSystemIcons(src->forceColorizeSystemIcons());
     dst->setTitleBarStyle(src->titleBarStyle());
     dst->setTilingLayouts(src->tilingLayouts());
     dst->setTilingLayoutColumns(src->tilingLayoutColumns());

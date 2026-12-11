@@ -43,6 +43,7 @@
 
 #include "TextButton.h"
 #include "MyGoIcons.h"
+#include "ThemeIcons.h"
 
 // KDecoration
 #include <KDecoration3/DecoratedWindow>
@@ -482,6 +483,21 @@ void Button::paint(QPainter *painter, const QRectF &repaintRegion)
         const qreal iconLogicalSize = (localToPhysicalScale > 0.0) ? (physicalIconSize / localToPhysicalScale) : (physicalIconSize / snapper.dpr());
 
         const QPointF centerSnapped = snapper.snap(contentRect.center());
+
+        // Klassy-style option: icons from the system icon theme, same size and
+        // colour as the MyGo glyphs; buttons the theme lacks keep their glyph.
+        const auto *settings = deco->m_internalSettings.data();
+        if (!m_isGtkButton && settings && settings->buttonIconStyle() == InternalSettings::IconStyleSystemTheme) {
+            QRectF themeIconRect(QPointF(0, 0), QSizeF(iconLogicalSize, iconLogicalSize));
+            themeIconRect.moveCenter(centerSnapped);
+            const qreal devicePixelRatio = localToPhysicalScale > 0.0 ? localToPhysicalScale : snapper.dpr();
+            if (ThemeIcons::paint(painter, themeIconRect, devicePixelRatio, type(), isChecked(),
+                                  myGoForegroundColor(), settings->forceColorizeSystemIcons())) {
+                painter->restore();
+                return;
+            }
+        }
+
         painter->translate(centerSnapped);
         painter->scale(iconLogicalSize / MyGoIcons::GridSize, iconLogicalSize / MyGoIcons::GridSize);
         painter->translate(-MyGoIcons::GridSize / 2, -MyGoIcons::GridSize / 2);
